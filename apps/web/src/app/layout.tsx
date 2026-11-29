@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { site } from "@/lib/site";
 
 import "./globals.css";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <AnalyticsProvider />
         <a className="skip-link" href="#main">
           Skip to content
         </a>

@@ -3,8 +3,11 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:26300";
-const demoApi = process.env.NEXT_PUBLIC_DEMO_API_URL;
+// Must match the default in src/lib/demoApi.ts.
+const demoApi = process.env.NEXT_PUBLIC_DEMO_API_URL ?? "http://localhost:26800";
 const https = siteUrl.startsWith("https://");
+const posthogHost = process.env.POSTHOG_INGEST_HOST ?? "https://us.i.posthog.com";
+const posthogAssets = process.env.POSTHOG_ASSETS_HOST ?? "https://us-assets.i.posthog.com";
 
 // Pages are statically generated, so a per-request nonce is not possible: Next's inline
 // bootstrap scripts need 'unsafe-inline'. Everything else is locked down: scripts and
@@ -15,7 +18,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${demoApi ? ` ${new URL(demoApi).origin}` : ""}`,
+  `connect-src 'self' ${new URL(demoApi).origin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -38,6 +41,15 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@dga/events"],
+  // PostHog ingestion through this origin. Required by the rewrites: PostHog's API paths end in
+  // a slash, which Next would otherwise redirect away.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: `${posthogAssets}/static/:path*` },
+      { source: "/ingest/:path*", destination: `${posthogHost}/:path*` },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

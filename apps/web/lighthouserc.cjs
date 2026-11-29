@@ -16,7 +16,8 @@ const budget = (minScore) => ["error", { minScore, aggregationMethod: "median-ru
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: `pnpm exec next start -p ${port}`,
+      // Production build with analytics enabled against a local stub endpoint.
+      startServerCommand: `bash scripts/lighthouse-server.sh`,
       startServerReadyPattern: "Ready",
       url: [`${base}/`, `${base}/about`, ...slugs.map((s) => `${base}/posts/${s}`)],
       numberOfRuns: Number(process.env.LHCI_RUNS || 5),

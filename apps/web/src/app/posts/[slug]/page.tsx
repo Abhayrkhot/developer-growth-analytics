@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 import type { ComponentType } from "react";
+import { preconnect } from "react-dom";
 
+import { ArticleTracker } from "@/components/analytics/ArticleTracker";
+import { ShareBar } from "@/components/analytics/ShareBar";
 import { Demo } from "@/components/demos/Demo";
+import { DEMO_API_URL } from "@/lib/demoApi";
 import { formatDate, getAllPosts, getPost, listSlugs, type DemoId } from "@/lib/posts";
 import { absoluteUrl, site } from "@/lib/site";
 
@@ -39,6 +43,8 @@ export default async function PostPage({ params }: PageProps<"/posts/[slug]">) {
   const { default: Content } = (await import(`@content/posts/${slug}.mdx`)) as {
     default: ComponentType<{ components?: MDXComponents }>;
   };
+  // Warm the connection to the demo service while the reader is still on the article text.
+  if (post.demo) preconnect(DEMO_API_URL, { crossOrigin: "anonymous" });
   const others = (await getAllPosts()).filter((p) => p.slug !== slug).slice(0, 3);
   const repoUrl = `https://github.com/${post.repo}`;
   const jsonLd = {
@@ -57,7 +63,8 @@ export default async function PostPage({ params }: PageProps<"/posts/[slug]">) {
   };
 
   return (
-    <article>
+    <article data-slug={slug}>
+      <ArticleTracker slug={slug} hasDemo={post.demo !== null} words={post.words} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="post-header">
         <h1>{post.title}</h1>
@@ -75,6 +82,7 @@ export default async function PostPage({ params }: PageProps<"/posts/[slug]">) {
         <p>
           Code, data and the results behind every number: <a href={repoUrl}>{post.repo}</a>.
         </p>
+        <ShareBar slug={slug} title={post.title} url={absoluteUrl(`/posts/${slug}`)} />
         {others.length > 0 ? (
           <>
             <h2 className="visually-hidden">More articles</h2>

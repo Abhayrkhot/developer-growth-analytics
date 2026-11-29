@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "lighthouse": "lhci autorun --config=lighthouserc.cjs"
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
+    "build:lighthouse": "NEXT_PUBLIC_POSTHOG_KEY=phc_lighthouse_stub POSTHOG_INGEST_HOST=http://127.0.0.1:26899 next build"
   },
   "dependencies": {
     "@dga/events": "workspace:*",
