@@ -1,0 +1,208 @@
+{
+  "label": "box-mobile",
+  "generated_at": "2026-11-29T04:22:40+00:00",
+  "git_sha": "a46976a",
+  "environment": {
+    "lighthouse": "13.6.0",
+    "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "form_factor": "mobile",
+    "throttling_method": "simulate",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    },
+    "benchmark_index": 3546.5
+  },
+  "pages": [
+    {
+      "path": "/",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 755.0,
+        "lcp_ms": 755.0,
+        "tbt_ms": 30,
+        "cls": 0,
+        "speed_index_ms": 755.0,
+        "tti_ms": 2147.0
+      },
+      "transfer_bytes": {
+        "total": 196463,
+        "script": 146887,
+        "stylesheet": 2897,
+        "document": 4277
+      }
+    },
+    {
+      "path": "/about",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 755.0,
+        "lcp_ms": 755.0,
+        "tbt_ms": 64,
+        "cls": 0,
+        "speed_index_ms": 755.0,
+        "tti_ms": 2004.0
+      },
+      "transfer_bytes": {
+        "total": 161212,
+        "script": 145178,
+        "stylesheet": 2897,
+        "document": 3987
+      }
+    },
+    {
+      "path": "/posts/cuda-kernels-vs-cublas-flashattention",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 906.0,
+        "lcp_ms": 906.0,
+        "tbt_ms": 24.0,
+        "cls": 0,
+        "speed_index_ms": 906.0,
+        "tti_ms": 2288.0
+      },
+      "transfer_bytes": {
+        "total": 174405,
+        "script": 146887,
+        "stylesheet": 2897,
+        "document": 15471
+      }
+    },
+    {
+      "path": "/posts/hybrid-retrieval-100k-wikipedia",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 905.0,
+        "lcp_ms": 905.0,
+        "tbt_ms": 29,
+        "cls": 0,
+        "speed_index_ms": 905.0,
+        "tti_ms": 2296.0
+      },
+      "transfer_bytes": {
+        "total": 176395,
+        "script": 146887,
+        "stylesheet": 2897,
+        "document": 17461
+      }
+    },
+    {
+      "path": "/posts/learned-llm-router",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 905.0,
+        "lcp_ms": 905.0,
+        "tbt_ms": 57,
+        "cls": 0,
+        "speed_index_ms": 905.0,
+        "tti_ms": 2253.0
+      },
+      "transfer_bytes": {
+        "total": 176587,
+        "script": 146887,
+        "stylesheet": 2897,
+        "document": 17653
+      }
+    },
+    {
+      "path": "/posts/post-training-quantization-from-scratch",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 905.0,
+        "lcp_ms": 905.0,
+        "tbt_ms": 33,
+        "cls": 0,
+        "speed_index_ms": 905.0,
+        "tti_ms": 2303.0
+      },
+      "transfer_bytes": {
+        "total": 173863,
+        "script": 146887,
+        "stylesheet": 2897,
+        "document": 14929
+      }
+    }
+  ],
+  "worst_median": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  }
+}

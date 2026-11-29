@@ -26,7 +26,18 @@ Simulated results are labelled as simulated.
 ### Site performance
 
 <!-- BEGIN:lighthouse -->
-_Not measured yet._
+Lowest median score on any page and category: **100**. Worst page per category: performance 100, accessibility 100, best practices 100, SEO 100.
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS | JS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/` | 100 | 100 | 100 | 100 | 0.76 s | 30 ms | 0.000 | 143 KB |
+| `/about` | 100 | 100 | 100 | 100 | 0.76 s | 64 ms | 0.000 | 142 KB |
+| `/posts/cuda-kernels-vs-cublas-flashattention` | 100 | 100 | 100 | 100 | 0.91 s | 24 ms | 0.000 | 143 KB |
+| `/posts/hybrid-retrieval-100k-wikipedia` | 100 | 100 | 100 | 100 | 0.91 s | 29 ms | 0.000 | 143 KB |
+| `/posts/learned-llm-router` | 100 | 100 | 100 | 100 | 0.91 s | 57 ms | 0.000 | 143 KB |
+| `/posts/post-training-quantization-from-scratch` | 100 | 100 | 100 | 100 | 0.91 s | 33 ms | 0.000 | 143 KB |
+
+Lighthouse 13.6.0, mobile preset, simulate throttling (150 ms RTT, 1.6 Mbps, 4x CPU slowdown), median of 5 runs per page, production build served by `next start` (commit `a46976a`). Scores are medians; LCP, TBT, CLS and JS (transferred script bytes) are from the median run. Source: [`results/lighthouse/box-mobile.json`](results/lighthouse/box-mobile.json).
 <!-- END:lighthouse -->
 
 CI enforces the same budget on every push: the build fails if any page's median score in any

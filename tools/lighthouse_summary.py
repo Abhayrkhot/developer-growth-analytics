@@ -29,17 +29,29 @@ METRICS = {
 }
 
 
+# Paths the built site depends on. The run is labelled dirty only if one of these differs from
+# the commit, so unrelated work in progress (for example in services/) does not taint it.
+SITE_PATHS = [
+    "apps/web",
+    "packages/events",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+]
+
+
 def _git_sha(root: Path) -> str:
+    def git(*args: str) -> str:
+        out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        return out.stdout.strip()
+
     try:
-        out = subprocess.run(
-            ["git", "describe", "--always", "--dirty", "--abbrev=7"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-        )
-        return out.stdout.strip() or "unknown"
+        sha = git("rev-parse", "--short=7", "HEAD") or "unknown"
+        top = git("rev-parse", "--show-toplevel")
+        dirty = git("-C", top, "status", "--porcelain", "--", *SITE_PATHS) if top else ""
     except OSError:
         return "unknown"
+    return f"{sha}-dirty" if dirty else sha
 
 
 def _bytes(report: dict[str, Any], resource_type: str) -> int:
