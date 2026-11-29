@@ -1,0 +1,5 @@
+packages:
+  - apps/*
+  - packages/events
+# Supply-chain hygiene: only resolve versions that have been public for at least a week.
+minimumReleaseAge: 10080

@@ -1,0 +1,199 @@
+# Tracking plan: the single source of truth for analytics events.
+#
+# tools/trackgen.py generates the TypeScript SDK types (packages/events), the Pydantic models
+# (packages/events-py) and docs/tracking-plan.md from this file. CI fails if they are stale.
+#
+# Property types: string, integer, number, boolean, uuid, enum (with `values`), or the name of an
+# entry under `types`. Properties are required unless `required: false`.
+version: 1
+
+types:
+  slug:
+    type: string
+    pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    max_length: 80
+  demo:
+    type: enum
+    values: [router, retrieval, quantize]
+  run_id:
+    type: uuid
+  input_kind:
+    type: enum
+    values: [example, custom]
+  latency_ms:
+    type: number
+    min: 0
+    max: 600000
+
+# Experiments known to the plan. Every client event carries `exp_<key>` with the visitor's arm,
+# so any metric can be sliced by variant without a join.
+experiments:
+  onboarding_v1:
+    description: Demo onboarding. Control embeds the demo mid-article with an empty input;
+      treatment puts a pre-filled, one-click demo card under the article header.
+    variants: [control, treatment]
+
+# Attached by the SDK to every event of that source.
+common:
+  client:
+    schema_version:
+      type: integer
+      min: 1
+      description: Tracking plan version the client was built against.
+    page_path:
+      type: string
+      max_length: 200
+      description: URL path without query string.
+    ft_source:
+      type: string
+      max_length: 100
+      required: false
+      description: First-touch utm_source, set once per visitor at the edge.
+    ft_medium:
+      type: string
+      max_length: 100
+      required: false
+      description: First-touch utm_medium.
+    ft_campaign:
+      type: string
+      max_length: 100
+      required: false
+      description: First-touch utm_campaign.
+    ft_referrer_domain:
+      type: string
+      max_length: 253
+      required: false
+      description: Registrable domain of the first external referrer.
+    ft_landing_path:
+      type: string
+      max_length: 200
+      required: false
+      description: Path of the visitor's first page.
+  server:
+    schema_version:
+      type: integer
+      min: 1
+      description: Tracking plan version the service was built against.
+    service_version:
+      type: string
+      max_length: 40
+      description: Demo service build (git short SHA).
+
+events:
+  article_viewed:
+    stage: acquisition
+    source: client
+    description: An article page finished hydrating. Once per page load.
+    properties:
+      slug: {type: slug}
+      has_demo: {type: boolean}
+      word_count: {type: integer, min: 0, max: 100000}
+
+  article_read:
+    stage: engagement
+    source: client
+    description: The reader reached 60% scroll depth with at least 30 seconds of active time
+      (tab visible, input within the last 30 seconds). At most once per page load.
+    properties:
+      slug: {type: slug}
+      depth_pct: {type: integer, min: 0, max: 100}
+      active_seconds: {type: integer, min: 0, max: 86400}
+
+  demo_impression:
+    stage: activation
+    source: client
+    description: At least half of a demo card stayed in the viewport for one second. Once per
+      demo per page load.
+    properties:
+      slug: {type: slug}
+      demo: {type: demo}
+      placement: {type: enum, values: [header, inline]}
+
+  demo_interacted:
+    stage: activation
+    source: client
+    description: First use of a demo's controls on this page load.
+    properties:
+      slug: {type: slug}
+      demo: {type: demo}
+      action: {type: enum, values: [edit_input, choose_example, change_param]}
+
+  demo_run_requested:
+    stage: activation
+    source: client
+    description: The reader asked a demo to run. `run_id` joins it to the service's outcome.
+    properties:
+      slug: {type: slug}
+      demo: {type: demo}
+      run_id: {type: run_id}
+      input_kind: {type: input_kind}
+
+  demo_run_succeeded:
+    stage: activation
+    source: server
+    description: The demo service returned a result. Activation is counted from these.
+    properties:
+      demo: {type: demo}
+      run_id: {type: run_id}
+      input_kind: {type: input_kind}
+      latency_ms: {type: latency_ms}
+      queue_ms: {type: latency_ms}
+      batch_size: {type: integer, min: 1, max: 1024}
+      cache_hit: {type: boolean}
+
+  demo_run_failed:
+    stage: activation
+    source: server
+    description: The demo service rejected or failed a run.
+    properties:
+      demo: {type: demo}
+      run_id: {type: run_id}
+      input_kind: {type: input_kind}
+      error_kind: {type: enum, values: [invalid_input, rate_limited, overloaded, timeout, internal]}
+      latency_ms: {type: latency_ms}
+
+  code_copied:
+    stage: engagement
+    source: client
+    description: The reader copied a code block.
+    properties:
+      slug: {type: slug}
+      block_index: {type: integer, min: 0, max: 1000}
+      language: {type: string, max_length: 20}
+
+  repo_clicked:
+    stage: conversion
+    source: client
+    description: Outbound click to a GitHub repository.
+    properties:
+      slug: {type: slug, required: false}
+      repo: {type: string, pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", max_length: 140}
+      placement: {type: enum, values: [article_header, article_body, demo_result, footer]}
+
+  article_shared:
+    stage: conversion
+    source: client
+    description: The reader used a share control.
+    properties:
+      slug: {type: slug}
+      channel: {type: enum, values: [copy_link, x, linkedin, hacker_news, reddit]}
+
+  experiment_exposed:
+    stage: experimentation
+    source: client
+    description: A component whose rendering depends on an experiment arm mounted. Once per
+      experiment per page load. Visitors are analysed from their first exposure.
+    properties:
+      experiment: {type: string, pattern: "^[a-z0-9_]+$", max_length: 40}
+      variant: {type: string, pattern: "^[a-z0-9_]+$", max_length: 40}
+      slug: {type: slug}
+
+  web_vital_reported:
+    stage: guardrail
+    source: client
+    description: A Core Web Vital measured in the reader's browser. Once per metric per page load.
+    properties:
+      metric: {type: enum, values: [LCP, INP, CLS, FCP, TTFB]}
+      value: {type: number, min: 0, max: 600000}
+      rating: {type: enum, values: [good, needs-improvement, poor]}
+      navigation_type: {type: string, max_length: 30, required: false}

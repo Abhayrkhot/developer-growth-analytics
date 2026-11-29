@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+.venv/
+.next/
+out/
+dist/
+*.tsbuildinfo
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+coverage/
+.lighthouseci/
+# data and model artifacts are rebuilt by scripts, never committed
+/data/
+/artifacts/
+# local configuration and secrets
+.env
+.env.*
+!.env.example
+.DS_Store
