@@ -1,0 +1,16 @@
+{
+  "prompts": 256,
+  "reference": "model-router-cost-optimizer's own Embedder (fastembed) and load_router",
+  "embedding_cosine": {
+    "min": 0.9999999403953552,
+    "mean": 1.0
+  },
+  "quality_max_abs_diff": 6.232395760585874e-08,
+  "cost_max_rel_diff": 0.0,
+  "decision_agreement": {
+    "best": 1.0,
+    "balanced": 1.0,
+    "economy": 1.0,
+    "cheapest": 1.0
+  }
+}

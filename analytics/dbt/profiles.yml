@@ -1,0 +1,13 @@
+# Connection from environment variables; defaults match the local test database on the box.
+dga:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DGA_PG_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('DGA_PG_PORT', '26433') | int }}"
+      user: "{{ env_var('DGA_PG_USER', 'dga') }}"
+      password: "{{ env_var('DGA_PG_PASSWORD', 'test') }}"
+      dbname: "{{ env_var('DGA_PG_DB', 'dga') }}"
+      schema: analytics
+      threads: 4

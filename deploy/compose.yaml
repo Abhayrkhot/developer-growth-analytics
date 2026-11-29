@@ -1,0 +1,55 @@
+# Local stack: Postgres, migrations, the demo service.
+#   docker compose -f deploy/compose.yaml up -d --build
+# Ports are bound to 127.0.0.1 only.
+name: dga
+
+services:
+  postgres:
+    image: postgres:18.1-alpine
+    environment:
+      POSTGRES_USER: dga
+      POSTGRES_PASSWORD: ${DGA_PG_PASSWORD:-dga-local-only}
+      POSTGRES_DB: dga
+    ports: ["127.0.0.1:26432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dga -d dga"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2.37.0
+    command: ["--wait", "--no-dump-schema", "up"]
+    environment:
+      DATABASE_URL: postgres://dga:${DGA_PG_PASSWORD:-dga-local-only}@postgres:5432/dga?sslmode=disable
+      DBMATE_MIGRATIONS_DIR: /db/migrations
+    volumes: ["../db:/db:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  demo-api:
+    build:
+      context: ..
+      dockerfile: services/demo-api/Dockerfile
+    image: dga-demo-api:local
+    environment:
+      DGA_DATABASE_URL: postgres://dga:${DGA_PG_PASSWORD:-dga-local-only}@postgres:5432/dga
+      DGA_SESSION_SECRET: ${DGA_SESSION_SECRET:-local-development-secret}
+      DGA_SERVICE_VERSION: ${DGA_SERVICE_VERSION:-local}
+      DGA_ALLOWED_ORIGINS: '["http://localhost:26300"]'
+      DGA_POSTHOG_API_KEY: ${DGA_POSTHOG_API_KEY:-}
+      DGA_INFERENCE_MODE: ${DGA_INFERENCE_MODE:-batched}
+      DGA_EMBED_THREADS: ${DGA_EMBED_THREADS:-2}
+      DGA_RUNS_BURST: ${DGA_RUNS_BURST:-20}
+      DGA_SESSIONS_BURST: ${DGA_SESSIONS_BURST:-20}
+      DGA_SESSIONS_PER_S: ${DGA_SESSIONS_PER_S:-0.2}
+    ports: ["127.0.0.1:26800:26800"]
+    volumes: ["../artifacts:/artifacts:ro"]
+    cpus: ${DGA_API_CPUS:-2}
+    mem_limit: 3g
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  pgdata:

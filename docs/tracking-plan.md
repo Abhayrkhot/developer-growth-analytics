@@ -21,7 +21,7 @@ Plan version 1: 12 event types (10 client, 2 server).
 
 ## Experiments
 
-- `onboarding_v1` (control, treatment): Demo onboarding. Control embeds the demo mid-article with an empty input; treatment puts a pre-filled, one-click demo card under the article header.
+- `onboarding_v1` (control 50%, treatment 50%; salt `onboarding-v1-2026-12`): Demo onboarding. Control embeds the demo mid-article with an empty input; treatment puts a pre-filled, one-click demo card under the article header.
 
 ## Common client properties
 

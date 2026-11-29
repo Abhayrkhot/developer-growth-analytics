@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: fct_visitor_funnel
+    description: One row per visitor and how far through the journey they got.
+    columns:
+      - name: distinct_id
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [direct, search, hacker_news, reddit, x, linkedin, github, email,
+                         campaign, referral, unknown]
+      - name: activated
+        data_tests: [not_null]
+
+  - name: fct_experiment_units
+    description: One row per (experiment, visitor) from first exposure, with the outcome.
+    columns:
+      - name: distinct_id
+        data_tests: [not_null]
+      - name: variant
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [control, treatment]
+      - name: outcome_activated
+        data_tests: [not_null]
+
+  - name: fct_tracking_coverage
+    columns:
+      - name: client_loss_rate
+        description: Share of server-side runs with no matching browser event.

@@ -26,12 +26,16 @@ types:
     max: 600000
 
 # Experiments known to the plan. Every client event carries `exp_<key>` with the visitor's arm,
-# so any metric can be sliced by variant without a join.
+# so any metric can be sliced by variant without a join. A visitor's arm is
+# bucket(sha256("<key>:<salt>:<visitor id>")) against the cumulative weights, computed the same
+# way at the edge (TypeScript) and in the analysis (Python). Changing the salt reshuffles arms.
 experiments:
   onboarding_v1:
     description: Demo onboarding. Control embeds the demo mid-article with an empty input;
       treatment puts a pre-filled, one-click demo card under the article header.
     variants: [control, treatment]
+    weights: [0.5, 0.5]
+    salt: onboarding-v1-2026-12
 
 # Attached by the SDK to every event of that source.
 common:

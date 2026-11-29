@@ -2,7 +2,7 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,6 +11,16 @@ UUID_PATTERN = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 
 EXPERIMENTS: dict[str, tuple[str, ...]] = {
     'onboarding_v1': ('control', 'treatment',),
+}
+
+
+class ExperimentConfig(TypedDict):
+    salt: str
+    weights: tuple[float, ...]
+
+
+EXPERIMENT_CONFIG: dict[str, ExperimentConfig] = {
+    'onboarding_v1': {'salt': 'onboarding-v1-2026-12', 'weights': (0.5, 0.5,)},
 }
 
 Demo = Literal["router", "retrieval", "quantize"]

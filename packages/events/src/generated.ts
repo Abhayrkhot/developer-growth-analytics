@@ -6,6 +6,10 @@ export const PLAN_VERSION = 1 as const;
 export const EXPERIMENTS = {
   onboarding_v1: ["control", "treatment"],
 } as const;
+
+export const EXPERIMENT_CONFIG = {
+  onboarding_v1: { salt: "onboarding-v1-2026-12", weights: [0.5, 0.5] },
+} as const;
 export type ExperimentKey = keyof typeof EXPERIMENTS;
 export type Variant<K extends ExperimentKey> = (typeof EXPERIMENTS)[K][number];
 

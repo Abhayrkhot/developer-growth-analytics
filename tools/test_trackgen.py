@@ -17,7 +17,7 @@ def _base() -> dict[str, object]:
     return {
         "version": 1,
         "types": {"demo": {"type": "enum", "values": ["a", "b"]}},
-        "experiments": {"exp_one": {"variants": ["control", "treatment"]}},
+        "experiments": {"exp_one": {"variants": ["control", "treatment"], "salt": "salt-1"}},
         "common": {"client": {"page_path": {"type": "string"}}, "server": {}},
         "events": {
             "thing_done": {
@@ -89,6 +89,9 @@ def test_experiment_adds_common_property(tmp_path: Path) -> None:
             "snake_case",
         ),
         (lambda p: p["experiments"].update(solo={"variants": ["only"]}), "two unique variants"),
+        (lambda p: p["experiments"]["exp_one"].update(salt="x"), "salt"),
+        (lambda p: p["experiments"]["exp_one"].update(weights=[0.7, 0.7]), "sum to 1"),
+        (lambda p: p["experiments"]["exp_one"].update(weights=[1.0]), "one positive weight"),
     ],
 )
 def test_plan_errors(tmp_path: Path, mutate, message: str) -> None:  # type: ignore[no-untyped-def]

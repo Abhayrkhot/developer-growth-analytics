@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+.venv
+.git
+artifacts
+data
+results
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+apps/web/.lighthouseci

@@ -69,6 +69,8 @@ class Plan:
     version: int
     experiments: dict[str, tuple[str, ...]]
     experiment_docs: dict[str, str]
+    experiment_salts: dict[str, str]
+    experiment_weights: dict[str, tuple[float, ...]]
     common: dict[str, tuple[Prop, ...]]
     events: tuple[Event, ...]
     enum_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -159,6 +161,8 @@ def load_plan(path: Path = PLAN) -> Plan:
 
     experiments: dict[str, tuple[str, ...]] = {}
     experiment_docs: dict[str, str] = {}
+    experiment_salts: dict[str, str] = {}
+    experiment_weights: dict[str, tuple[float, ...]] = {}
     for key, spec in (raw.get("experiments") or {}).items():
         _check_name("experiment", key)
         variants = tuple(spec.get("variants") or ())
@@ -166,8 +170,20 @@ def load_plan(path: Path = PLAN) -> Plan:
             raise PlanError(f"experiment {key!r} needs at least two unique variants")
         for v in variants:
             _check_name(f"experiment {key} variant", v)
+        salt = str(spec.get("salt") or "")
+        if not re.match(r"^[A-Za-z0-9_.-]{4,64}$", salt):
+            raise PlanError(f"experiment {key!r} needs a salt of 4-64 [A-Za-z0-9_.-] characters")
+        weights = tuple(
+            float(w) for w in spec.get("weights") or [1 / len(variants)] * len(variants)
+        )
+        if len(weights) != len(variants) or any(w <= 0 for w in weights):
+            raise PlanError(f"experiment {key!r}: one positive weight per variant")
+        if abs(sum(weights) - 1.0) > 1e-9:
+            raise PlanError(f"experiment {key!r}: weights must sum to 1")
         experiments[key] = variants
         experiment_docs[key] = _flat(spec.get("description"))
+        experiment_salts[key] = salt
+        experiment_weights[key] = weights
 
     common: dict[str, tuple[Prop, ...]] = {}
     for source in SOURCES:
@@ -206,7 +222,16 @@ def load_plan(path: Path = PLAN) -> Plan:
         events.append(Event(ename, stage, source, _flat(espec["description"]), eprops))
     if not events:
         raise PlanError("plan has no events")
-    return Plan(raw["version"], experiments, experiment_docs, common, tuple(events), enum_aliases)
+    return Plan(
+        raw["version"],
+        experiments,
+        experiment_docs,
+        experiment_salts,
+        experiment_weights,
+        common,
+        tuple(events),
+        enum_aliases,
+    )
 
 
 # ---------------------------------------------------------------- TypeScript
@@ -269,6 +294,11 @@ def render_ts(plan: Plan) -> str:
     out.append("export const EXPERIMENTS = {")
     for key, variants in plan.experiments.items():
         out.append(f"  {key}: [{', '.join(json.dumps(v) for v in variants)}],")
+    out += ["} as const;", "", "export const EXPERIMENT_CONFIG = {"]
+    for key in plan.experiments:
+        weights = ", ".join(repr(w) for w in plan.experiment_weights[key])
+        salt = json.dumps(plan.experiment_salts[key])
+        out.append(f"  {key}: {{ salt: {salt}, weights: [{weights}] }},")
     out += [
         "} as const;",
         "export type ExperimentKey = keyof typeof EXPERIMENTS;",
@@ -373,7 +403,7 @@ def render_py(plan: Plan) -> str:
         "# ruff: noqa: E501",
         "from __future__ import annotations",
         "",
-        "from typing import Annotated, ClassVar, Literal",
+        "from typing import Annotated, ClassVar, Literal, TypedDict",
         "",
         "from pydantic import BaseModel, ConfigDict, Field",
         "",
@@ -384,6 +414,22 @@ def render_py(plan: Plan) -> str:
     ]
     for key, variants in plan.experiments.items():
         out.append(f"    {key!r}: ({', '.join(repr(v) for v in variants)},),")
+    out += [
+        "}",
+        "",
+        "",
+        "class ExperimentConfig(TypedDict):",
+        "    salt: str",
+        "    weights: tuple[float, ...]",
+        "",
+        "",
+        "EXPERIMENT_CONFIG: dict[str, ExperimentConfig] = {",
+    ]
+    for key in plan.experiments:
+        weights = ", ".join(repr(w) for w in plan.experiment_weights[key])
+        out.append(
+            f"    {key!r}: {{'salt': {plan.experiment_salts[key]!r}, 'weights': ({weights},)}},"
+        )
     out += ["}", ""]
     for alias, values in plan.enum_aliases.items():
         out.append(f"{_pascal(alias)} = Literal[{', '.join(json.dumps(v) for v in values)}]")
@@ -468,7 +514,12 @@ def render_md(plan: Plan) -> str:
     ]
     out += ["", "## Experiments", ""]
     for key, variants in plan.experiments.items():
-        out.append(f"- `{key}` ({', '.join(variants)}): {plan.experiment_docs[key]}")
+        split = ", ".join(
+            f"{v} {w:.0%}" for v, w in zip(variants, plan.experiment_weights[key], strict=True)
+        )
+        out.append(
+            f"- `{key}` ({split}; salt `{plan.experiment_salts[key]}`): {plan.experiment_docs[key]}"
+        )
     for source in SOURCES:
         out += ["", f"## Common {source} properties", "", *_md_props(plan.common[source])]
     out += ["", "## Events"]

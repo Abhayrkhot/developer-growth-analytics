@@ -8,12 +8,13 @@ requires-python = ">=3.12,<3.13"
 package = false
 
 [tool.uv.workspace]
-members = ["packages/events-py"]
+members = ["packages/events-py", "services/demo-api", "analytics"]
 
 [dependency-groups]
 dev = [
   "mypy>=1.18",
   "pytest>=8.4",
+  "httpx>=0.28",
   "pytest-asyncio>=1.2",
   "pyyaml>=6.0.2",
   "ruff>=0.14",
@@ -28,14 +29,25 @@ extend-exclude = ["packages/events-py/src/dga_events/generated.py", "apps", "nod
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT"]
 
+[tool.ruff.lint.per-file-ignores]
+# Compound asserts and broad raises read fine in tests.
+"**/tests/**" = ["PT011", "PT018"]
+"**/test_*.py" = ["PT011", "PT018"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-exclude = ["^apps/", "node_modules"]
+# router_parity.py runs inside the router project's own environment.
+exclude = ["^apps/", "node_modules", "router_parity\\.py$"]
+
+[[tool.mypy.overrides]]
+# Third-party packages without type information.
+module = ["asyncpg.*", "onnxruntime.*", "bm25s.*", "Stemmer", "posthog.*", "scipy.*", "dbt.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tools", "packages/events-py/tests"]
+testpaths = ["tools", "packages/events-py/tests", "services/demo-api/tests", "analytics/tests"]
 pythonpath = ["tools"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

@@ -100,3 +100,14 @@ def test_every_event_has_metadata() -> None:
         assert name == model.EVENT
         assert model.SOURCE in {"client", "server"}
         assert model.__doc__
+
+
+def test_assignment_matches_the_committed_fixture() -> None:
+    """The fixture the TypeScript tests read is what the Python implementation produces."""
+    import json
+    from pathlib import Path
+
+    from dga_events.assignment import fixture
+
+    path = Path(__file__).resolve().parents[2] / "events" / "test" / "fixtures" / "assignment.json"
+    assert json.loads(path.read_text()) == json.loads(json.dumps(fixture()))

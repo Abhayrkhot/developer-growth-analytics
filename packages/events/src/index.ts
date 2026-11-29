@@ -1,4 +1,5 @@
 export * from "./generated";
+export { assign, bucket } from "./assignment";
 
 import { COMMON_SPEC, EVENT_SPEC, type EventName, type PropSpec } from "./generated";
 

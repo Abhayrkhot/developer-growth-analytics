@@ -1,0 +1,27 @@
+-- One row per synced client event, with the tracking plan's properties as typed columns.
+select
+    uuid as event_id,
+    event,
+    distinct_id,
+    ts,
+    coalesce(session_id, properties ->> '$session_id') as ph_session_id,
+    properties ->> 'page_path' as page_path,
+    properties ->> 'slug' as slug,
+    properties ->> 'demo' as demo,
+    nullif(properties ->> 'run_id', '')::uuid as run_id,
+    properties ->> 'input_kind' as input_kind,
+    properties ->> 'placement' as placement,
+    properties ->> 'action' as action,
+    properties ->> 'experiment' as experiment,
+    properties ->> 'variant' as variant,
+    properties ->> 'exp_onboarding_v1' as exp_onboarding_v1,
+    properties ->> 'ft_source' as ft_source,
+    properties ->> 'ft_medium' as ft_medium,
+    properties ->> 'ft_campaign' as ft_campaign,
+    properties ->> 'ft_referrer_domain' as ft_referrer_domain,
+    properties ->> 'ft_landing_path' as ft_landing_path,
+    properties ->> 'metric' as vital_metric,
+    (properties ->> 'value')::double precision as vital_value,
+    properties ->> 'rating' as vital_rating,
+    properties
+from {{ source('raw', 'events') }}

@@ -15,6 +15,19 @@ concurrency:
 jobs:
   python:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.1-alpine
+        env:
+          POSTGRES_USER: dga
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: dga
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dga -d dga" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://dga:test@localhost:5432/dga?sslmode=disable
+      DGA_TEST_DATABASE_URL: postgres://dga:test@localhost:5432/dga
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -27,8 +40,16 @@ jobs:
         run: uv run python tools/trackgen.py --check
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy tools packages/events-py
-      - run: uv run pytest -q
+      - run: uv run mypy tools packages/events-py services/demo-api/src services/demo-api/scripts analytics/src
+      - name: migrations apply, roll back and re-apply
+        run: |
+          curl -fsSL -o dbmate https://github.com/amacneil/dbmate/releases/download/v2.37.0/dbmate-linux-amd64
+          chmod +x dbmate
+          ./dbmate --migrations-dir db/migrations --no-dump-schema --wait up
+          ./dbmate --migrations-dir db/migrations --no-dump-schema rollback
+          ./dbmate --migrations-dir db/migrations --no-dump-schema up
+      - name: tests (unit, Postgres run log, warehouse end to end with dbt)
+        run: uv run pytest -q -p no:warnings
       - name: README numbers match results/
         run: uv run python tools/gen_readme.py --check
 
@@ -67,3 +88,12 @@ jobs:
           name: lighthouse-reports
           path: apps/web/.lighthouseci/reports
           retention-days: 14
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: build the demo service image
+        run: docker build -f services/demo-api/Dockerfile -t dga-demo-api:ci .
+      - name: the image starts and imports its dependencies
+        run: docker run --rm --entrypoint python dga-demo-api:ci -c "import dga_demo.app, onnxruntime, faiss, bm25s"

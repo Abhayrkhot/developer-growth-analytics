@@ -1,0 +1,63 @@
+{
+  "suite": "rag-evaluation-platform test split, answerable questions",
+  "questions": 400,
+  "config": {
+    "embedder": "bge-small-en-v1.5 (Qdrant ONNX), CLS pooling, 256 tokens",
+    "dense_index": {
+      "M": 32,
+      "efConstruction": 200,
+      "efSearch": 128
+    },
+    "bm25": {
+      "k1": 0.9,
+      "b": 0.4,
+      "stemmer": "snowball-english",
+      "stopwords": "en"
+    },
+    "fusion": {
+      "method": "weighted min-max",
+      "alpha": 0.7,
+      "depth": 100
+    },
+    "reranker": null
+  },
+  "pipelines": {
+    "hybrid (demo)": {
+      "recall@10": 0.8387,
+      "recall@10_ci95": [
+        0.8125,
+        0.8638
+      ],
+      "both_hops@10": 0.6975
+    },
+    "dense": {
+      "recall@10": 0.8163,
+      "recall@10_ci95": [
+        0.7887,
+        0.8425
+      ],
+      "both_hops@10": 0.6625
+    },
+    "bm25": {
+      "recall@10": 0.7525,
+      "recall@10_ci95": [
+        0.725,
+        0.78
+      ],
+      "both_hops@10": 0.5325
+    }
+  },
+  "hnsw_vs_exact_top10_overlap": 0.9855,
+  "latency_ms_per_query_batched": {
+    "embed": 4.39,
+    "hnsw": 0.178,
+    "bm25": 2.204
+  },
+  "index_build": {
+    "embed": 1920.9,
+    "hnsw": 12.2,
+    "bm25": 5.3,
+    "threads": 12,
+    "docs": 100000
+  }
+}
