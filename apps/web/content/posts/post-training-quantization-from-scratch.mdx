@@ -1,0 +1,133 @@
+export const meta = {
+  title: "Post-training quantization from scratch: GPTQ, AWQ and SmoothQuant",
+  summary: "GPTQ, AWQ and SmoothQuant written from the papers, a Triton W4A16 kernel and vLLM exports, measured on Qwen3 on a 4 GB laptop GPU and an H200.",
+  date: "2026-11-21",
+  repo: "Abhayrkhot/Quantized-inference-lab",
+  tags: ["quantization", "llm-inference", "triton", "gpu"],
+  demo: "quantize",
+};
+
+I wanted to understand post-training quantization well enough to write it. So I implemented round-to-nearest (RTN), GPTQ, AWQ and SmoothQuant from the papers, wrote a Triton kernel for packed 4-bit weights, and exported checkpoints that vLLM serves. Development ran on a laptop RTX 3050 Ti (4 GB) with Qwen3-0.6B-Base; the final runs repeated the same scripts on Qwen3-8B-Base on an H200.
+
+<Note>
+Every number here comes from the repo's README, which is generated from CSVs in `results/`. Each CSV has a metadata file recording GPU, packages and git revision, and CI fails if the two disagree.
+</Note>
+
+## How I measured
+
+Perplexity follows the GPTQ paper's protocol: 2048-token windows over the WikiText-2 test split, and the first 256 windows of C4 validation. Embeddings and `lm_head` stay 16-bit. Calibration uses 128 windows of C4 train. Perplexities below are WikiText-2.
+
+## Group-wise weight quantization
+
+Quantizing an `[out, in]` weight matrix means storing small integer codes `q` plus a few floats that map them back: `w = (q - zero) * scale`. The decisions are how `scale` and `zero` are chosen and how many weights share them.
+
+- **Asymmetric:** the range `[min(w, 0), max(w, 0)]` maps onto all `2^bits` codes, so `scale = (max - min) / (2^bits - 1)` and `zero = round(-min / scale)`.
+- **Symmetric:** the zero point is fixed at `2^(bits-1)` and `scale = absmax / (2^(bits-1) - 0.5)` (`absmax / 7.5` at 4 bits), the GPTQ reference convention. vLLM's GPTQ-Marlin requires symmetric weights.
+- **Granularity:** one scale per tensor, per output channel, or per group of `G` consecutive input columns in each row.
+
+Every value in range round-trips with error at most `scale / 2`. Finer groups cost metadata: with FP16 scales and packed zero points, storage is `b + (16 + b·asym) / G` bits per weight, so 4.125 for symmetric 4-bit with groups of 128 and 4.156 for asymmetric.
+
+The demo below applies this to a real weight matrix from a small Qwen model: pick bit width, group size and symmetric or asymmetric, and see the reconstruction error and its distribution. It is round-to-nearest only. Each weight snaps to its nearest level, and nothing looks at the data the layer will see; GPTQ and AWQ add that.
+
+<Demo id="quantize" />
+
+### Round-to-nearest on a real model
+
+On Qwen3-0.6B-Base (BF16 perplexity 12.67), asymmetric RTN gives:
+
+| Bits | Per tensor | Per channel | Groups of 128 | Groups of 32 |
+|---|---|---|---|---|
+| int8 | 13.12 | 12.71 | 12.70 | 12.68 |
+| int4 | 8.6e+06 | 24.30 | 16.16 | 14.44 |
+| int3 | 8.6e+07 | 1.7e+03 | 78.31 | 26.15 |
+
+Eight bits is nearly free at anything finer than one scale per tensor. At 4 and 3 bits, one scale per tensor destroys the model: a few large weights set the scale and everything else rounds to a handful of levels. Groups recover most of the 4-bit loss, but 3-bit RTN is unusable even with groups of 32.
+
+Weight error is half the story. Over 32 calibration windows, a forward hook found an input channel of `down_proj` at 1207× the median channel in the worst block, while that projection's weights never exceed 8× their median. The error that matters is in `W x`, not in `W`.
+
+## GPTQ: spread the rounding error
+
+GPTQ quantizes each layer against the loss `||W X - Q X||^2`, whose Hessian is `H = 2 X X^T`. In `qlab/gptq.py`:
+
+1. Accumulate `H` from 128 calibration windows of 2048 tokens and add 1% of its mean diagonal as dampening.
+2. Take the upper Cholesky factor `U` of `H^-1`.
+3. Walk the input columns: quantize column `i`, set `err = (w_i - q_i) / U_ii`, and subtract `err * U[i, i+1:]` from the columns not yet quantized.
+4. Batch this in blocks of 128 columns, with one matmul per block for later columns.
+
+Two details mattered: group scales come from the already error-updated weights, and linears inside a block are quantized in execution order, so `o_proj` is calibrated on the outputs of the quantized q/k/v. Blocks run one at a time with hidden states parked in CPU memory, so the 4 GB card can quantize models that do not fit on it.
+
+## AWQ: protect the channels that matter
+
+AWQ changes what gets rounded. Channels with large activations matter most, so AWQ scales those weight columns up before quantizing, shrinking their relative error, and folds the inverse scale into the preceding RMSNorm or linear so the float model is unchanged. The scale is `s = mean|x|^α`, with α picked on a 20-point grid by output error, followed by a clipping search on the error of `W x`.
+
+## SmoothQuant: move outliers into the weights
+
+W8A8 quantizes activations too. SmoothQuant computes `s = max|X|^α / max|W|^(1-α)` per channel and folds it into the norms, moving the difficulty into the weights. On Qwen3-0.6B, per-token W8A8 goes from 13.01 with RTN to 12.89 (α = 0.5). With one activation scale per tensor it improves 21.35 to 17.50 but cannot close the gap: the worst outliers enter `down_proj`, which has no preceding norm to fold into.
+
+## Results
+
+Asymmetric weights, groups of 128; 0.6B on the RTX 3050 Ti, 8B on the H200:
+
+| Model | Weights | BF16 | RTN | GPTQ | AWQ |
+|---|---|---|---|---|---|
+| Qwen3-0.6B | int4 | 12.67 | 16.16 | 14.78 | 14.24 |
+| Qwen3-0.6B | int3 | 12.67 | 78.31 | 26.52 | 23.13 |
+| Qwen3-8B | int4 | 7.00 | 8.17 | 7.32 | 7.27 |
+| Qwen3-8B | int3 | 7.00 | 11.92 | 8.55 | 8.44 |
+
+At 4 bits both calibrated methods recover most of RTN's loss; at 3 bits calibration decides whether the model works at all. Zero-shot accuracy on Qwen3-8B (mean of five lm-eval tasks) is 73.9 for BF16, 73.0 for RTN, 74.3 for GPTQ and 74.1 for AWQ. Differences of about a point are within sampling error: no measurable loss, not a gain.
+
+Against llm-compressor, with the same model, calibration data and evaluation code, my GPTQ (symmetric and asymmetric), AWQ and SmoothQuant land within 0.76% perplexity on WikiText-2 and C4.
+
+## A W4A16 kernel in Triton
+
+`qlab/kernels/w4a16.py` computes `y = x · dequant(W)^T` straight from the GPTQ checkpoint layout, eight 4-bit codes per `int32`.
+
+- **No integer-to-float conversion.** OR-ing a code into the mantissa of a 16-bit float gives that float plus the code: `0x4300 | q` is `128 + q` in bfloat16. Unpacking is a shift, a `lop3` and one exact subtraction.
+- **Up to 32 tokens:** a Gluon kernel (Triton's lower-level dialect) computes `y^T = W · x^T` on the tensor cores, loading packed words straight into registers. The scale multiplies the FP32 partial sum once per group, not once per weight.
+- **Above 32 tokens:** Triton `tl.dot` or dequantize-plus-cuBLAS, whichever times faster.
+
+Timings sum all seven linears of one Qwen3-8B block, replayed in a CUDA graph:
+
+<BarChart title="Qwen3-8B block, batch-1 decode, RTX 3050 Ti" unit="µs" data={[{ label: "BF16 cuBLAS", value: 2285 }, { label: "bitsandbytes NF4", value: 1115 }, { label: "vLLM Marlin", value: 643 }, { label: "qlab Triton W4A16", value: 630, highlight: true }]} />
+
+That is 3.63× faster than 16-bit cuBLAS and 1.02× Marlin's speed on the same symmetric weights; at 2 to 16 tokens it is 2.82-4.17× faster than cuBLAS and 0.85-1.03× Marlin's speed. The three large 8B matrices are read at 95-99% of the card's measured copy bandwidth. On the H200, batch-1 decode is 2.23× faster than cuBLAS and 1.51× Marlin's speed.
+
+End to end on the H200, int4 linears on this kernel take Qwen3-8B batch-1 decode from 133.2 to 180.5 tokens/s (1.35×) and weights from 15623 MB to 5816 MB; the linears are only part of each decode step.
+
+## Serving with vLLM
+
+`qlab export` writes GPTQ and AWQ checkpoints that vLLM serves with its Marlin kernels. vLLM's own perplexity on the same windows matches qlab's evaluation within 0.02%.
+
+On the laptop, memory is the point. Qwen3-4B-Base needs about 8 GB in BF16, and vLLM runs out of memory starting it. Quantized with GPTQ on the same card, the 4-bit export serves at 54.7 tokens/s for one user (perplexity 7.90 in BF16, 8.28 in int4). It took concessions: the weights use 2.5 GiB of the 3.7 available, so context is capped at 1,024 tokens, the server runs eagerly, and the KV cache is sized explicitly at 0.56 GiB.
+
+On the H200 memory is not the limit. For one user, INT4 (GPTQ) lowers time per output token from 5.28 ms to 4.37 ms. At 64 concurrent users the GPU is compute-bound, dequantizing costs slightly more than it saves, and FP8 W8A8 on the FP8 tensor cores is fastest:
+
+<BarChart title="Qwen3-8B on vLLM, H200, 64 concurrent users" unit="output tokens/s" data={[{ label: "BF16", value: 10008.0 }, { label: "qlab AWQ int4", value: 9742.0 }, { label: "qlab GPTQ int4", value: 9919.6 }, { label: "llm-compressor FP8-dynamic", value: 12780.8, highlight: true }]} />
+
+Weight-only INT4 is the right tool when memory is short; FP8 is the right tool when compute is.
+
+## What I got wrong, and what is still open
+
+- **The symmetric scale.** My first symmetric quantizer used a coarser step than the GPTQ reference. Switching to `absmax / 7.5` brought symmetric GPTQ in line with llm-compressor, and a test now pins the codes to the reference. The 4B serving rows predate the switch (same format and size).
+- **Autotuning on the laptop.** Triton's default timer runs each config eagerly after flushing L2, and on the power-capped card the clock recovers during the flush, favouring compute-heavy configs; a sweep found configs up to 18% faster at 32 tokens. The kernel now tunes on CUDA-graph replays; the H200 table was re-run, the laptop table was not.
+- **A failed run.** The new kernel's split-K workspace was first allocated inside torch.compile's CUDA-graph warmup, and the laptop end-to-end run failed. It is fixed, but that run was not repeated.
+- **H200 headroom.** At batch 1 the kernel reaches 35-58% of the H200's copy bandwidth on the 8B shapes, against 76-88% for cuBLAS. Eager int4 prefill regressed to 51.2 ms from 43.8 ms with the previous kernel (28.5 ms with 16-bit weights).
+- **Scope.** The fast path is Gluon, an experimental dialect; it needs Ampere or newer and does not take act-order weights. AWQ skips the `v_proj` to `o_proj` scaling group under grouped-query attention, as the reference does. Timings are medians from one session per GPU.
+
+## Reproduce it
+
+Code and results are in [Abhayrkhot/Quantized-inference-lab](https://github.com/Abhayrkhot/Quantized-inference-lab). Everything runs in one container built from `vllm/vllm-openai:v0.34.0`:
+
+```bash
+scripts/build_image.sh
+scripts/dev.sh 'pytest -q'
+scripts/dev.sh 'python3 -m qlab run configs/m2_methods_qwen3-0.6b.yaml --out results/box/m2_methods.csv'
+python3 scripts/gen_readme.py
+```
+
+The CPU-only parts need just PyTorch:
+
+```bash
+pip install -e ".[dev,model]" && pytest -q
+```

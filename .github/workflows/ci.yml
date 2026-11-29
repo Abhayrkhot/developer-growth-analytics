@@ -29,6 +29,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy tools packages/events-py
       - run: uv run pytest -q
+      - name: README numbers match results/
+        run: uv run python tools/gen_readme.py --check
 
   node:
     runs-on: ubuntu-24.04
@@ -41,4 +43,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @dga/web build
+      - name: Lighthouse budgets (95+ in every category, mobile, 3 runs per page)
+        run: pnpm --filter @dga/web lighthouse
+        env:
+          LHCI_RUNS: "3"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: apps/web/.lighthouseci/reports
+          retention-days: 14

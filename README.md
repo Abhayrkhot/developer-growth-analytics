@@ -17,8 +17,20 @@ move through it, and the experiment platform used to improve it.
 Status: in progress. Design and milestones: [`docs/design.md`](docs/design.md). Event catalog:
 [`docs/tracking-plan.md`](docs/tracking-plan.md).
 
-Every number this README will report is generated from a file in [`results/`](results); simulated
-results are labelled as simulated.
+Every number this README will report is generated from a file in [`results/`](results) by
+[`tools/gen_readme.py`](tools/gen_readme.py), and CI fails if the README drifts from them.
+Simulated results are labelled as simulated.
+
+## Results
+
+### Site performance
+
+<!-- BEGIN:lighthouse -->
+_Not measured yet._
+<!-- END:lighthouse -->
+
+CI enforces the same budget on every push: the build fails if any page's median score in any
+category drops below 95 (`apps/web/lighthouserc.cjs`).
 
 ## Layout
 
@@ -26,6 +38,7 @@ results are labelled as simulated.
 |---|---|
 | `tracking-plan.yaml` | Event definitions, the single source of truth for analytics |
 | `tools/trackgen.py` | Generates the TypeScript SDK types, Pydantic models and docs from the plan |
+| `apps/web` | The site: Next.js App Router, MDX articles in `content/posts`, demo islands |
 | `packages/events` | TypeScript event types and runtime validation |
 | `packages/events-py` | Pydantic event models and payload checks |
 | `docs/` | Design, decisions, tracking plan |

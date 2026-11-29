@@ -1,0 +1,158 @@
+export const meta = {
+  title: "Routing prompts across 11 LLMs to cut cost at a quality target",
+  summary: "A kNN + MLP router reaches 95% of GPT-4 Turbo's quality on held-out RouterBench prompts at 33.0% of its cost, against 65.8% for the best model mix.",
+  date: "2026-11-21",
+  repo: "Abhayrkhot/model-router-cost-optimizer",
+  tags: ["llm", "routing", "evaluation", "serving"],
+  demo: "router",
+};
+
+Sending every prompt to the strongest LLM is simple and expensive. Many prompts would be answered as well by a model that costs a fraction as much; the hard part is knowing which ones in advance. I built a router that learns this per prompt, evaluated it on real graded answers, and put it behind an OpenAI-compatible gateway.
+
+## The problem
+
+Here are single models on one held-out test split (seed 0, 7,294 prompts), with quality as the share answered correctly and cost as RouterBench recorded it, at 2023 prices:
+
+| Model | Quality | Cost per 1k prompts |
+|---|---:|---:|
+| GPT-4 Turbo | 0.837 | $3.318 |
+| Claude 2 | 0.691 | $2.415 |
+| Yi-34B | 0.667 | $0.185 |
+| GPT-3.5 Turbo | 0.661 | $0.244 |
+| Mixtral 8x7B | 0.556 | $0.134 |
+
+GPT-4 Turbo is far ahead on average, but which model gets a prompt right varies by prompt and task: an oracle would reach 95% of GPT-4 Turbo's quality at 2.2% of its cost (mean of three splits). The goal is to hit a quality target, expressed as a share of GPT-4 Turbo's quality, more cheaply than the best fixed mix of single models.
+
+## Data, and two fixes first
+
+RouterBench (0-shot, pinned revision) records every model's answer, score and cost for every prompt. After dropping a few smoke-test and duplicate prompts I used 36,478 prompts × 11 models, mostly MMLU, HellaSwag and GSM8K, plus ARC, Winogrande, MBPP, MT-Bench and some OpenAI-evals tasks. Two fixes came first.
+
+The dataset ships as a pickle, and unpickling runs arbitrary code. I load it with an unpickler that resolves only the 11 pandas and numpy reconstructors that a static opcode scan found it needs.
+
+RouterBench grades GSM8K on a 5-level scale where GPT-4 Turbo's correct answers mostly get 0.75, so I re-graded all 7,450 × 11 responses by exact match, reading the concluding sentence rather than the last number (the last-number rule under-counts chat models that restate the givens: GPT-4 Turbo scores 84.4% under it, 93.1% under mine). A hand audit of 36 random responses found no extraction errors. On GSM8K, GPT-4 Turbo went from slightly below Claude 2 (0.659 against 0.663) to clearly above it (0.931 against 0.897).
+
+## How the router decides
+
+### Quality: one prediction per model
+
+For each prompt the router estimates `q̂[m]`, the probability that model `m` answers it well. Difficulty is not one number in this pool: Yi-34B is far better than Claude 2 on HellaSwag and worse on MBPP, and GPT-3.5 Turbo is cheaper than Claude Instant and better at code. Per-model predictions let the policy use those crossovers.
+
+I compared five predictors: TF-IDF ridge regression on words and bigrams, and four models on a `bge-small-en-v1.5` embedding (quantized ONNX on CPU): kNN, logistic regression, an MLP, and kNN + MLP, which averages the two. The embedded text is the head of the first turn plus the last turn, because GSM8K prompts share an identical few-shot prefix and the real question comes last.
+
+### Cost and the policy
+
+Cost `ĉ[m]` is a per-model linear fit of realised cost on prompt length. The policy is one line:
+
+```python
+def route(q_hat: FloatArray, c_hat: FloatArray, lam: float) -> IntArray:
+    return np.argmax(q_hat - lam * c_hat, axis=1).astype(np.int64)
+```
+
+λ is the price of quality: λ = 0 buys the best predicted answer at any price, a large λ buys the cheapest, and sweeping λ traces the router's cost-quality curve. Unlike a confidence threshold, it works for any number of models and can be calibrated: choose the λ whose validation quality matches a target, then serve with it. On seed 0, the 95% target gave λ = 31.6.
+
+The demo below takes a prompt and a quality/cost trade-off (the λ above) and shows which model the kNN + MLP router picks, its predicted quality for every model, and the cost relative to GPT-4. A math word problem and a multiple-choice science question make a useful pair to compare. It only knows these 11 models, and prompts unlike RouterBench's get less reliable predictions.
+
+<Demo id="router" />
+
+## How I evaluated it
+
+Labels and costs are realised outcomes from RouterBench; nothing is simulated. Splits are stratified 70/10/20 by benchmark (25,536 / 3,648 / 7,294 prompts) over three seeds, reported as mean ± sd, plus leave-one-benchmark-out. The baselines are the best mix of single models (RouterBench's "zero router", the upper hull of the single-model points), the first version's word-count rule, random routing, and the oracle as a ceiling.
+
+The main metric is the cost to reach a share of GPT-4 Turbo's quality, as a share of its cost. I also report quality at a fixed budget, AIQ (area under the cost-quality hull), and RouteLLM's APGR for Mixtral 8x7B against GPT-4 Turbo: the average share of the quality gap recovered as traffic shifts to the strong model (random is 0.5).
+
+<Note>Hull values are read off the test curve and allow mixing two operating points, which is how RouterBench scores routers. Calibrated values pick λ on validation and report what it does on test, which is what a deployment would do. I lead with the calibrated number.</Note>
+
+## Results
+
+Mean ± sd over three seeds; costs are shares of GPT-4 Turbo's cost on the same prompts.
+
+| Metric | kNN + MLP router | Best mix of single models |
+|---|---:|---:|
+| Cost to reach 95% of GPT-4 Turbo's quality, calibrated (test quality) | **33.0% ± 2.5** (95.6%) | 65.8% ± 2.5 (95.5%) |
+| Same, hull | **28.1% ± 1.3** | 59.4% ± 2.7 |
+| Cost to reach 90% / 98%, hull | **13.3% / 55.4%** | 25.6% / 83.3% |
+| Quality at 10% of GPT-4 Turbo's cost, hull | **0.741 ± 0.002** | 0.685 ± 0.006 |
+| Two-model APGR | **0.655 ± 0.005** | 0.499 (random) |
+| GPT-4 Turbo calls to recover 50% / 80% of the gap | **29.7% / 59.0%** | 50.3% / 80.3% (random) |
+
+Reaching 95% of GPT-4 Turbo's quality costs about a third of its price with the router and about two thirds with the best fixed mix. The calibrated λ lands on target on test for every seed (95.3% to 96.0%), and on seed 0 the bootstrap intervals (1,000 resamples of test prompts) do not overlap: 25.9-38.7% against 64.0-80.9%.
+
+<BarChart title="Cost to reach 95% of GPT-4 Turbo's quality, calibrated (% of its cost)" unit="%" data={[
+  { label: "kNN + MLP", value: 33.0, highlight: true },
+  { label: "kNN", value: 34.0 },
+  { label: "TF-IDF ridge", value: 36.4 },
+  { label: "MLP", value: 38.3 },
+  { label: "Logistic", value: 42.5 },
+  { label: "Best mix of single models", value: 65.8 },
+]} />
+
+The quality gain is largest at tight budgets: at 10% of GPT-4 Turbo's cost the router is 5.6 points ahead. Exact parity stays expensive: GPT-4 Turbo is so far ahead that matching it costs 84.1% of its price on the router's curve (99.5% for the mix). The five predictors land within about one AIQ point of each other; the ensemble is best on every seed, with TF-IDF close behind. The gap to the oracle (log-cost AIQ 0.707 against 0.919) is mostly not learnable: on multiple-choice benchmarks a weak model is right by chance on a quarter of the prompts, and no router can know which quarter.
+
+### Where the traffic goes
+
+At λ = 31.6 on the seed 0 test split:
+
+| Benchmark | Router quality | GPT-4 Turbo quality | Cost vs GPT-4 Turbo | Main choices |
+|---|---:|---:|---:|---|
+| HellaSwag | 0.820 | 0.839 | 31% | Yi-34B 58.5%, GPT-4 Turbo 36.4% |
+| GSM8K | 0.814 | 0.926 | 19% | GPT-3.5 Turbo 57.6%, Claude Instant 28.5% |
+| MMLU | 0.793 | 0.815 | 68% | GPT-4 Turbo 80.5% |
+| Winogrande | 0.826 | 0.826 | 100% | GPT-4 Turbo 100% |
+
+The router keeps GPT-4 Turbo for most of MMLU and all of Winogrande, and moves most of HellaSwag and GSM8K to cheaper models. On GSM8K it gives up 11 points to pay 19% of the cost: at this λ, those points are not worth GPT-4 Turbo's price.
+
+## Serving it
+
+The gateway (FastAPI, OpenAI-compatible) tries models in utility order, so a model that is overloaded, rate-limited, failing or refusing passes the request to the next-best one. Per-deployment circuit breakers skip a failing model instead of paying a timeout per request, and per-tenant budgets reserve the predicted cost before each call and settle the actual cost after, atomically in Redis. A replay provider serves the answers each model really gave, so the HTTP path can be tested for $0: all 7,294 test prompts got the same decision through the gateway as offline (100.00%, both routers, two values of λ).
+
+| Measure | TF-IDF ridge | kNN + MLP |
+|---|---:|---:|
+| Routing decision, one core (p50 / p99) | 0.06 / 0.17 ms | 45 / 134 ms |
+| Sustained load, one 4-vCPU gateway process | 400 req/s, p99 7.6 ms, 0 errors | ~16 req/s (embedding-bound) |
+
+Decision latency is from my dev box (a shared i7-12700H); load tests ran on a 4-vCPU GitHub Actions runner with replay upstreams that answer instantly. kNN + MLP buys about 3 points of GPT-4 Turbo's cost at the 95% target (33.0% against 36.4%) for roughly 750× more CPU per decision, so the configs default to TF-IDF.
+
+To test failure handling, GPT-4 Turbo returned 503 for 20 s of a 60 s run at 100 req/s (TF-IDF router, λ = 31.6, where GPT-4 Turbo gets about half the traffic):
+
+<BarChart title="Requests answered, 60 s run with a 20 s GPT-4 Turbo outage" unit="%" data={[
+  { label: "Ranked fallback + breakers", value: 100, highlight: true },
+  { label: "Breakers only", value: 99.85 },
+  { label: "Neither", value: 82.55 },
+]} />
+
+With fallback and breakers all 6,000 requests succeeded, and 1,054 were served by the next-best model. Breakers alone lost 9 requests before opening. With neither, 52% of the requests sent during the outage failed.
+
+## What did not work, and limitations
+
+**Unseen benchmarks.** With a whole benchmark held out of training (single seed), the router beats the best fixed mix on only 3 of 7 (GSM8K by 11 points at a 10% budget, misc by 8, HellaSwag by 1) and trails slightly on the rest. Two-model APGR averages 0.54, barely above random's 0.50. A deployment needs outcome data from its own traffic: log decisions, label a sample, retrain.
+
+**The first version** routed by word count (20 words or more to the bigger model) and was scored on synthetic prompts built from the same word counts, so it was right by construction. On real answers it reaches 0.81 quality at 90% of GPT-4 Turbo's cost, below the learned router's curve, with an APGR of 0.58.
+
+**Limitations.** The 11 models are from 2023, and these numbers describe a pool where GPT-4 Turbo is far ahead (Claude 2 is next at 0.691). Quality is benchmark correctness, and costs are 2023 prices. Other models, or production quality, need their own labels; the gateway's decision log is the starting point.
+
+## Reproduce it
+
+The code is at [github.com/Abhayrkhot/model-router-cost-optimizer](https://github.com/Abhayrkhot/model-router-cost-optimizer). The offline evaluation:
+
+```bash
+uv sync --all-extras
+uv run modelrouter data prepare
+uv run modelrouter embed
+uv run modelrouter evaluate
+uv run modelrouter report
+```
+
+Serving the TF-IDF router over the recorded answers needs no API keys:
+
+```bash
+uv run modelrouter train --router tfidf --split random-s0
+uv run modelrouter gateway build-replay --split random-s0 --part test
+uv run modelrouter serve --config deploy/gateway.replay.yaml --port 8080
+
+# from another shell: the full ranking, without calling any model
+curl -s localhost:8080/v1/router/decide -H "Authorization: Bearer sk-bench-local" \
+  -H "content-type: application/json" \
+  -d '{"messages":[{"role":"user","content":"Write a function to reverse a linked list."}],"router":{"lambda":31.6}}'
+```
+
+Full tables, confidence intervals and per-benchmark numbers are in `docs/RESULTS.md`.

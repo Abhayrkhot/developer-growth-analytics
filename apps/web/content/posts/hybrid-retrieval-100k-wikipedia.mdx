@@ -1,0 +1,175 @@
+export const meta = {
+  title: "Hybrid BM25 + dense retrieval over 100K Wikipedia paragraphs",
+  summary: "How I measured BM25, dense, hybrid and reranked retrieval on a 100K-paragraph HotpotQA corpus, and what a two-hop LLM planner added to Recall@10.",
+  date: "2026-11-22",
+  repo: "Abhayrkhot/rag-evaluation-platform",
+  tags: ["retrieval", "rag", "evaluation"],
+  demo: "retrieval",
+};
+
+The retrieval half of my RAG evaluation platform has one job: for a multi-hop question, get the paragraphs that answer it into the top 10. Below is how I measured that, what each retrieval stage bought, what approximate search cost, and a two-hop planner for bridge questions.
+
+## Corpus and question suites
+
+The corpus is exactly 100,000 Wikipedia intro paragraphs from a pinned revision of HotpotQA's distractor setting. 66,281 come from the validation contexts: every validation question's two supporting paragraphs plus the eight distractors HotpotQA mined from full Wikipedia with bigram TF-IDF, so hard negatives are present by construction. The other 33,719 are sampled from train contexts.
+
+Questions come from validation, split into three disjoint suites:
+
+- **dev**: 250 questions (200 answerable). The only data used for any tuning decision.
+- **test**: 500 questions, 400 answerable (320 bridge, 80 comparison, HotpotQA's natural ratio) and 100 unanswerable whose supporting paragraphs were removed from the corpus.
+- **full**: all 7,018 remaining answerable questions, for retrieval metrics with tight intervals.
+
+## How recall is measured
+
+The relevant set for a question is its HotpotQA supporting paragraphs, two per question. **Recall@k** is the fraction of those in the top k, averaged over questions (the BEIR/TREC definition), so each question contributes 0, 0.5 or 1. Because a bridge question usually needs both paragraphs, I also report **both-hops@10**: 1 only when both are in the top 10. nDCG@10 uses binary relevance. Confidence intervals are percentile bootstrap over questions with 10,000 resamples.
+
+Every choice was made on dev, and the selected configuration was scored once on test and once on full. The selection rule: highest dev Recall@10, and among configurations within 0.5 points of the best, the shallowest rerank depth, then nDCG@10.
+
+## The pipeline
+
+There are three stages:
+
+1. **BM25** with bm25s (Lucene scoring, Snowball stemming, English stopwords, k1 = 0.9 and b = 0.4, following Anserini's BEIR baselines).
+2. **Dense**: a bi-encoder embeds title plus paragraph, vectors are L2-normalised, and FAISS searches by inner product, either exact (flat) or HNSW with M = 32.
+3. **Fusion and reranking**: the top 100 of each list are fused, and a cross-encoder reorders the fused head.
+
+To keep the sweep cheap, I cached each question's top 200 from BM25, exact dense and HNSW, plus cross-encoder scores per (question, paragraph) pair, so a configuration is just a fuse and a sort. The dev sweep covered three embedders (Qwen3-Embedding-0.6B, bge-base-en-v1.5, bge-large-en-v1.5) and three rerankers (bge-reranker-v2-m3, gte-reranker-modernbert-base, ms-marco-MiniLM-L6-v2), with 32 configurations per pair: RRF at several k values, weighted RRF, a min-max weighted sum, and rerank depths from 20 to 100.
+
+The weighted sum won:
+
+```python
+def weighted(sparse, dense, alpha=0.5):
+    s, d = minmax(sparse), minmax(dense)  # each list's scores scaled to [0, 1]
+    keys = set(s) | set(d)
+    # a paragraph missing from one list gets 0 for that list
+    scored = {k: alpha * d.get(k, 0.0) + (1 - alpha) * s.get(k, 0.0) for k in keys}
+    return sorted(scored.items(), key=lambda kv: -kv[1])
+```
+
+The selected configuration is bge-large-en-v1.5 on HNSW, weighted fusion with alpha 0.7 (70% dense), and bge-reranker-v2-m3 over the top 100 fused candidates, ordered purely by the cross-encoder score. Its dev Recall@10 was 92.5%.
+
+Some dev observations (200 answerable questions, so a point or two is noise). With bge-large, RRF at the common k = 60 scored 84.5%, below dense alone on HNSW (87.25%): RRF gives both lists an equal vote, and BM25 is the weaker list. k = 10 recovered to 87.5%, and the weighted sum at alpha 0.7 reached 88.0%. For the dense leg, bge-large beat Qwen3-Embedding-0.6B with exact search (87.5% vs 79.3%). The reranker choice also mattered, and the smallest one made results worse:
+
+<BarChart
+  title="Dev Recall@10 by reranker (bge-large, weighted fusion alpha 0.7, depth 100)"
+  unit="%"
+  data={[
+    { label: "No reranker", value: 88.0 },
+    { label: "ms-marco-MiniLM-L6-v2", value: 85.75 },
+    { label: "gte-reranker-modernbert-base", value: 91.25 },
+    { label: "bge-reranker-v2-m3", value: 92.5, highlight: true },
+  ]}
+/>
+
+## The ablation
+
+Each row is the selected configuration with stages removed (dense uses HNSW; hybrid is the weighted fusion without reranking).
+
+| Pipeline | Test Recall@10 [95% CI] | Test both-hops@10 | Test nDCG@10 | Full Recall@10 [95% CI] | Full both-hops@10 |
+|---|---|---|---|---|---|
+| bm25 | 75.2% [72.5, 78.0] | 53.2% | 0.701 | 76.6% [75.9, 77.2] | 55.9% |
+| dense | 87.8% [85.5, 89.9] | 76.8% | 0.826 | 86.7% [86.1, 87.3] | 75.2% |
+| hybrid | 89.5% [87.5, 91.5] | 79.2% | 0.851 | 88.6% [88.1, 89.1] | 78.4% |
+| hybrid+rerank | 90.9% [89.0, 92.8] | 82.0% | 0.891 | 92.0% [91.6, 92.5] | 84.3% |
+
+Test is the 400 answerable test questions; full is the 7,018-question set. On test, adjacent rows from dense down have overlapping intervals; on full, which exists for exactly this reason, they separate cleanly.
+
+The dense leg does most of the work and fusion adds a modest amount. The reranker can only reorder the fused top 100, which already holds 96.0% of supporting paragraphs on test and 95.9% on full, so its effect is at the head: on full it moves Recall@5 from 83.8% to 89.2%. That matters when the context is short: the serving profile gives the generator 5 documents. Both-hops@10 is the stricter view of the same story:
+
+<BarChart
+  title="Both supporting paragraphs in the top 10, full set (7,018 questions)"
+  unit="%"
+  data={[
+    { label: "bm25", value: 55.9 },
+    { label: "dense", value: 75.2 },
+    { label: "hybrid", value: 78.4 },
+    { label: "hybrid+rerank", value: 84.3 },
+    { label: "two-hop", value: 90.3, highlight: true },
+  ]}
+/>
+
+## Try a smaller version
+
+The demo below is not the measured pipeline. It runs on a small CPU budget: a small embedding model (bge-small-en-v1.5, not bge-large) plus BM25 over the same 100K passages, combined with score fusion, and it has no cross-encoder reranker. Use it to see what hybrid retrieval returns on this corpus; the numbers in this post do not describe it.
+
+<Demo id="retrieval" />
+
+## HNSW vs exact search
+
+At 100K paragraphs exact search is affordable, so I measured what HNSW costs instead of assuming it; the candidate cache stores both lists. With M = 32, efConstruction 200 and efSearch 256 for a top-200 search, HNSW's top 10 overlapped the exact top 10 by 99.6% on test. On dev with bge-large, dense-only Recall@10 was 87.5% exact and 87.25% with HNSW.
+
+Speed, amortised per question while generating candidates for the 7,018-question full set in one batch:
+
+| Stage | ms per question (batched) |
+|---|---|
+| BM25 | 2.48 |
+| Query embedding (bge-large) | 0.47 |
+| Exact search | 0.88 |
+| HNSW search | 0.39 |
+
+These are batch-amortised, not single-request latency. At this size HNSW is not needed for speed, and BM25 is the slowest stage. I kept HNSW because its recall cost is within noise and a larger corpus would need it.
+
+## Index build throughput
+
+Each index covers all 100,000 paragraphs, built in the retrieval Slurm job on one H200:
+
+| Embedder | Dim | Embedding time | Throughput | HNSW build |
+|---|---|---|---|---|
+| Qwen3-Embedding-0.6B | 1024 | 152.6 s | 655 docs/s | 13.4 s |
+| bge-base-en-v1.5 | 768 | 51.9 s | 1,928 docs/s | 8.7 s |
+| bge-large-en-v1.5 | 1024 | 64.9 s | 1,540 docs/s | 11.6 s |
+
+The BM25 index took 6 s. Qwen3-Embedding-0.6B was both the slowest to build and the weakest dense leg on dev, so it was an easy cut.
+
+## The two-hop planner
+
+Split by question type, the misses are almost all bridge questions. On the full set, hybrid+rerank reaches 99.8% Recall@10 on comparison questions (1,402) but 90.1% on bridge questions (5,616). Comparison questions name both entities. Bridge questions name only the first; the answer lives in a paragraph about an entity mentioned only inside the first paragraph, so it can share almost no words with the question.
+
+The planner is a node in the LangGraph agent. Qwen3-8B reads the top 5 first-hop passages and names the Wikipedia article that is still missing. A second hybrid + rerank pass (rerank depth 30) runs on that title, and its top hit is spliced in after the first two first-hop hits:
+
+```python
+merged = dedupe(hop1[:2] + hop2[:1] + hop1[2:])
+```
+
+The splice was chosen on dev, where it moved Recall@10 from 92.5% to 95.0%. Splicing in more second-hop hits did slightly worse (93.75% to 94.0% when taking 4), because they push correct first-hop paragraphs out of the top 10.
+
+<Note>
+The first planner prompt allowed NONE as an answer. Qwen3-8B gave it on 85% of dev questions, including clear bridge misses, and dev Recall@10 only moved from 92.50% to 92.75%. The prompt that worked always names an article: the missing one, or the one holding the fact the question asks for.
+</Note>
+
+| Suite | Questions | Single hop Recall@10 | Two hop Recall@10 | Bridge Recall@10 | Both hops@10 | Follow-up issued |
+|---|---|---|---|---|---|---|
+| test | 400 | 90.9% [89.0, 92.8] | 93.9% [92.2, 95.5] | 88.6% -> 92.3% | 82.0% -> 88.0% | 92% |
+| full | 7018 | 92.0% [91.6, 92.5] | 95.0% [94.7, 95.4] | 90.1% -> 93.8% | 84.3% -> 90.3% | 95% |
+
+"Follow-up issued" counts questions where the planner's output parsed as a title.
+
+## Where this shows up in answers
+
+On the 400 answerable test questions, the share of gold documents in the generator's context went from 89.5% (hybrid top 10, no reranker) to 90.9% with reranking and 93.9% with two-hop retrieval. Citation precision on the 500-question suite (ALCE metrics, TRUE T5-11B judge) went from 57.3% for naive RAG to 85.4% (balanced) and 93.0% (strict), but little of that came from retrieval: after reranking it was 56.5%, after two-hop 59.0%. The rest came from citation rules, prompting and NLI verification, a separate write-up.
+
+## Limitations
+
+- **One dataset.** Every number is on a 100K-paragraph corpus built from HotpotQA. It contains each validation question's hard negatives but is far smaller than full Wikipedia. Qwen3 has likely seen HotpotQA, and the planner is Qwen3-8B.
+- **Labels are HotpotQA's supporting paragraphs.** Another paragraph that happens to contain the same fact counts as a miss.
+- **Small dev set.** Every choice was made on 200 answerable dev questions, and the top dev configurations sat at 92.5%, 92.25% and 91.75%, so the pick is noisy.
+- **The served pipeline is not this one.** bge-reranker-v2-m3 is GPU-bound near 1.5-2K pairs/s on an H200, and depth 100 at 50 QPS needs 5K pairs/s. Two-hop retrieval also adds an LLM call per question. The 50 QPS deployment therefore runs single hop with gte-reranker-modernbert-base at depth 30, whose Recall@10 is 91.4% on test and 91.2% on full.
+- **Throughput numbers come from one GPU type and one run each.**
+
+## Reproduce it
+
+The code, configs and every results file are at [github.com/Abhayrkhot/rag-evaluation-platform](https://github.com/Abhayrkhot/rag-evaluation-platform). The README tables are generated from `results/`, and CI fails if they drift. Locally:
+
+```bash
+uv sync --all-extras
+uv run rageval data build                    # 100K corpus + test/dev/full suites (pinned HotpotQA revision)
+uv run rageval index build --embedder Qwen/Qwen3-Embedding-0.6B
+uv run pytest -q                             # unit + agent/API tests (fake models)
+bash scripts/smoke_pipeline.sh               # CPU smoke test of the whole offline job chain
+```
+
+The retrieval sweep and selection run as one GPU job on Slurm:
+
+```bash
+sbatch slurm/gpu.sbatch scripts/m1_retrieval.sh
+```

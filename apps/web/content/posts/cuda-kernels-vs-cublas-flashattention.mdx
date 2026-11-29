@@ -1,0 +1,164 @@
+export const meta = {
+  title: "Hand-written CUDA kernels vs cuBLAS and FlashAttention-2 on an A100",
+  summary: "FP16 GEMM at 87-89% of cuBLAS and flash attention at 84-90% of FlashAttention-2 on an A100, and what each optimization step was worth.",
+  date: "2026-11-20",
+  repo: "Abhayrkhot/cuda-transformer-kernels",
+  tags: ["cuda", "gpu", "performance", "kernels"],
+  demo: null,
+};
+
+I wrote CUDA kernels for the core ops of a transformer layer (GEMM, attention, softmax and LayerNorm), forward and backward, each built as a ladder from a naive kernel to a tuned one so I could measure what every change was worth. On one A100-SXM4-80GB, in the forward pass, the FP16 GEMM reaches 87-89% of cuBLAS on shapes of 4096 and up, flash attention 84-90% of SDPA's FlashAttention-2 backend for N = 1024-8192, and softmax and LayerNorm 87-96% of measured copy bandwidth.
+
+## How I measured
+
+All numbers come from one Slurm job on an A100-SXM4-80GB (108 SMs, CUDA 12.8, PyTorch 2.11) on Northeastern's Explorer cluster, which first passed all 634 tests and then ran every benchmark. Latency is the median of repeated runs timed with CUDA events, flushing L2 with a 256 MB memset before each. Attention FLOPs are `4·B·H·N²·D` forward, 2.5x that backward, halved for causal.
+
+GEMM is compared with cuBLAS through `torch.matmul` (FP16 with FP32 accumulation, FP32 with TF32 off), attention with SDPA's FlashAttention-2 backend, and softmax and LayerNorm with a measured device-to-device copy at 1722 GB/s (84% of the 2039 GB/s datasheet peak).
+
+<Note>Nsight Compute counters are admin-only on this cluster and clocks cannot be locked, so throughput comes from timings, and my explanations of why a change helped are inference unless stated.</Note>
+
+## GEMM
+
+### CUDA cores: coalescing, tiling, registers
+
+In FP32 on 4096³, one thread per output runs at 0.29 TFLOP/s. Coalescing, by mapping threads along rows of C, gives 3.29, 32x32 shared-memory tiles give 5.14, and 2D register tiling with 16-byte vector loads gives 14.01, against 18.99 for cuBLAS SGEMM. Across shapes of 4096 and up, the FP32 kernel holds 74-80% of cuBLAS.
+
+The lesson at this level was register pressure: `__launch_bounds__(256, 4)` on the `64x64/4x4` tile cut registers from 69 to 60 for a fourth block per SM, gaining 10% (11.50 to 12.68 TFLOP/s), while forcing a third block on `128x128/8x8` spilled 120 bytes per thread and lost 33% (13.60 to 9.08).
+
+### Tensor cores, one optimization at a time
+
+The FP16 kernel uses `mma.sync.m16n8k16`, `ldmatrix`, a multi-stage `cp.async` pipeline and grouped block order. Three optimizations are compile-time switches, so one job measures each in turn:
+
+<BarChart
+  title="Tensor-core GEMM ablation, FP16, 4096³"
+  unit="% of cuBLAS"
+  data={[
+    { label: "Previous default, 64x32 warp tiles", value: 66.0 },
+    { label: "64x64 warp tiles alone", value: 55.2 },
+    { label: "+ XOR swizzle", value: 63.7 },
+    { label: "+ double-buffered fragments", value: 83.1 },
+    { label: "+ shared-memory epilogue", value: 87.6, highlight: true },
+  ]}
+/>
+
+Over the five large shapes (4096³, 8192³ and three Llama-7B-sized projections over 8192 tokens), each step was worth:
+
+- **Bigger warp tiles alone: -8 to -13 points.** A 64x64 warp tile feeds 32 MMAs from 8 `ldmatrix` loads per k-step (64x32: 16 from 6), but at 210 registers only one 256-thread block fits per SM. Probably, with half the warps, nothing hid each warp's wait on its fragment loads.
+- **XOR swizzle instead of padding: +8.5 to +9.2 points.** Padding already made `ldmatrix` conflict-free, so the gain most likely comes from `cp.async` stores into the A tile, 2-way bank-conflicted with 80-byte padded rows. The swizzle XORs each 16-byte chunk index with bits of the row index instead.
+- **Double-buffered register fragments: +18.5 to +19.8 points.** The step that paid: loads for k-step s+1 are issued before the MMAs of step s, so each warp has tensor-core work while its loads are in flight.
+- **Shared-memory epilogue: +1.7 to +4.5 points.** Warp stores write four contiguous 128-byte row segments instead of 16-byte pieces of eight rows.
+
+The fragment pipeline loads the next k-step before `mma_step` runs on the current one:
+
+```cuda
+// Next k-step's fragments first, so they load while this step's MMAs run.
+if (s + 1 < KSTEPS) {
+  load_fragments<Cfg>(af[(s + 1) % 2], bf[(s + 1) % 2], stage_a(st), stage_b(st), (s + 1) * 16, a_row,
+                      a_col, b_row, b_col);
+} else if (kt + 1 < k_tiles) {
+  const int nst = (kt + 1) % STAGES;
+  load_fragments<Cfg>(af[0], bf[0], stage_a(nst), stage_b(nst), 0, a_row, a_col, b_row, b_col);
+}
+```
+
+The final configuration (256x128x32 blocks, 4x2 warps, 4 stages) runs 227-239 TFLOP/s on every large shape: 87-89% of cuBLAS (258-271 TFLOP/s), 73-77% of the 312 TFLOP/s datasheet peak, and 1.26-1.33x the previous kernel. The old 64x32 warp tile with all three needs 170 registers, too many for two 256-thread blocks per SM (87,040 against 65,536), and reaches 69-73%.
+
+## Attention
+
+### From three kernels to one pass
+
+Naive attention is three kernels (Q Kᵀ, softmax, P V) with the N x N scores in FP32 memory: 0.48-0.53 TFLOP/s. The tiled version is one pass with K and V tiles in shared memory and an online softmax: each row keeps a running max and sum, and when a tile raises the max, the sum and output accumulator are rescaled, so nothing N x N is stored. On FP32 CUDA cores it holds 9.02-9.17 TFLOP/s (head dim 128, unmasked, N = 1024-8192).
+
+### Flash: the same idea on tensor cores
+
+The flash kernel follows FlashAttention-2. Each warp owns 16 or 32 query rows, so scores never cross warps. S = Q Kᵀ runs on `mma.sync`, and the softmax stays in registers, shuffling row max and sum across only the 4 lanes that share a row. The FP32 accumulator layout of S equals the FP16 A-operand layout of P, so P is repacked in registers and fed straight into O += P V. `cp.async` loads V(t) during S(t), and K(t+1) during the softmax and P V. The rescale (`m` running max, `l` partial sum, `o` accumulator):
+
+```cuda
+// Scaled maxima (0 while a row is still fully masked, avoiding inf - inf).
+const float b0 = mx0 == -INFINITY ? 0.f : mx0 * scale_log2;
+const float b1 = mx1 == -INFINITY ? 0.f : mx1 * scale_log2;
+const float alpha0 = fast_exp2(m[mt][0] * scale_log2 - b0), alpha1 = fast_exp2(m[mt][1] * scale_log2 - b1);
+m[mt][0] = mx0;
+m[mt][1] = mx1;
+l[mt][0] *= alpha0;
+l[mt][1] *= alpha1;
+#pragma unroll
+for (int dn = 0; dn < ND; ++dn) {
+  o[mt][dn][0] *= alpha0;
+  o[mt][dn][1] *= alpha0;
+  o[mt][dn][2] *= alpha1;
+  o[mt][dn][3] *= alpha1;
+}
+```
+
+Rows per warp was the biggest lever. At head dim 128 and N = 4096, 16 rows per warp (166 registers, 3 blocks per SM) runs at 154.7 TFLOP/s; 32 rows (255 registers, 8 bytes of spills, 2 blocks) runs at 184.9, 20% faster, because every K and V fragment feeds two MMAs.
+
+<BarChart
+  title="Attention forward, FP16, head dim 128, N = 4096, no mask"
+  unit="TFLOP/s"
+  data={[
+    { label: "Naive, 3 kernels", value: 0.53 },
+    { label: "Tiled, FP32 online softmax", value: 9.14 },
+    { label: "PyTorch matmul-softmax-matmul", value: 44.4 },
+    { label: "Flash, FP16 tensor cores", value: 184.9, highlight: true },
+    { label: "SDPA FlashAttention-2", value: 204.3 },
+  ]}
+/>
+
+Flash as a percentage of SDPA's FlashAttention-2 forward:
+
+| head dim, mask | N=1024 | N=2048 | N=4096 | N=8192 |
+|:---|---:|---:|---:|---:|
+| 64, none | 84% | 86% | 87% | 87% |
+| 64, causal | 89% | 86% | 88% | 88% |
+| 128, none | 88% | 89% | 90% | 90% |
+| 128, causal | 85% | 87% | 88% | 89% |
+
+That is 121-186 TFLOP/s, 3.0-22x plain PyTorch attention (measured up to N = 4096) and 14-20x the FP32 tiled kernel.
+
+## Backward passes
+
+The flash backward recomputes P from the log-sum-exp saved by the forward. Each warp owns 16 keys, so dK and dV accumulate in registers across all query tiles, while dQ goes through shared memory and FP32 atomics. It reaches 83-126 TFLOP/s, 68-102% of SDPA's FlashAttention-2 backward for N = 1024-8192. The change that paid most was 8 warps owning 128 keys instead of 4 owning 64 (1.19-1.56x), because each Q and dO tile a block loads then feeds twice as many keys.
+
+The GEMM backward reuses the forward kernel, switching between `ldmatrix` and `ldmatrix.trans` to read A or B transposed in place. On the large shapes, dA reaches 86-89% and dB 82-92% of cuBLAS on the same products.
+
+## Softmax and LayerNorm
+
+These are memory-bound. One thread per row (uncoalesced) reaches 1-10% of copy bandwidth. One block per row with three coalesced passes drops to 47-57% on the widest FP32 rows (8192-16384 columns), most likely because the re-reads stop hitting in L2. Caching the row in registers after one 16-byte vectorized read fixes that:
+
+<BarChart
+  title="Softmax forward, FP16, 8192 x 4096"
+  unit="% of copy bandwidth"
+  data={[
+    { label: "Thread per row", value: 3.6 },
+    { label: "Block per row, 3 passes", value: 71.0 },
+    { label: "Vectorized, row in registers", value: 88.2, highlight: true },
+    { label: "torch.softmax", value: 41.2 },
+  ]}
+/>
+
+The vectorized kernels sustain 1502-1656 GB/s, 87-96% of copy bandwidth on all 20 shape and dtype combinations, 1.0-2.6x the speed of `torch.softmax` and `F.layer_norm`. Softmax backward reaches 92-100% (1.9-2.3x PyTorch). LayerNorm backward computes dx, dγ and dβ in one fused pass without atomics (two passes on the widest rows): 1.3-1.9x PyTorch, but only 46-75% of copy bandwidth, a gap I have not diagnosed.
+
+## Correctness
+
+`pytest tests` runs 634 tests against float64 references: every kernel, tile configuration and gradient, including partial-tile shapes such as 127 x 129 x 65 GEMMs. In FP16, max absolute error must stay within 2x PyTorch's own FP16 error plus one ulp at the output's scale, the convention FlashAttention's tests use; FP32 may instead meet the worst-case rounding bound for a length-n sum.
+
+## Limitations
+
+- No hardware counters, so the remaining 11-13% GEMM gap to cuBLAS is not diagnosed and the swizzle explanation is inference.
+- One GEMM configuration for every shape. Below 4096 it reaches 63-78% of cuBLAS, likely from idle SMs in the last wave (2048³ is 128 tiles of 256x128 for 108 SMs); there is no split-K or stream-K.
+- 3, 5 and 6 pipeline stages land at 79-84%. I have not found out why 5 and 6 are slower than 4.
+- Attention backward drops to 68-74% of SDPA on long unmasked sequences. Candidates: scalar FP32 atomics for dQ (sm_80 has no vector float atomics) and re-reading Q and dO fragments from shared memory.
+- Scope: FP16 tensor-core paths only (no BF16 or FP8), K and N divisible by 8 for the tensor-core GEMM, self-attention with head dim 64 or 128 and no dropout, one A100 on a shared cluster.
+
+## Reproduce it
+
+Code, raw CSVs and full tables: [github.com/Abhayrkhot/cuda-transformer-kernels](https://github.com/Abhayrkhot/cuda-transformer-kernels). On any sm_80+ GPU with CUDA 12.x and PyTorch 2.x:
+
+```bash
+TORCH_CUDA_ARCH_LIST="8.0+PTX" python setup.py build_ext --inplace
+python -m pytest tests -q
+python -m bench.gemm && python -m bench.attention && python -m bench.rowops && python -m bench.make_tables
+```
+
+On Explorer, `sbatch slurm/bench.sbatch` (after `setup_env.sbatch` and `build.sbatch`) runs the tests, then every benchmark, into `results/`.
