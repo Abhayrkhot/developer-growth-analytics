@@ -7,9 +7,10 @@
     "dev": "next dev --port 26300",
     "build": "next build",
     "start": "next start --port 26300",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs"
   },
   "dependencies": {
     "@dga/events": "workspace:*",
