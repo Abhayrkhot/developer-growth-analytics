@@ -204,7 +204,7 @@ def test_overload_is_shed_with_retry_after() -> None:
         assert 'dga_shed_total{batcher="embed"} 1.0' in c.get("/metrics").text
 
 
-@pytest.mark.parametrize("mode", ["threadpool", "inline"])
+@pytest.mark.parametrize("mode", ["batched", "inline"])
 def test_alternative_execution_modes_serve_the_same_results(mode: str) -> None:
     app = create_app(settings(inference_mode=mode), load_models=lambda s: fake_models())
     with TestClient(app) as c:

@@ -5,8 +5,8 @@ stage (kNN + MLP routing; HNSW + BM25 search and fusion). Quantization is a sing
 Every stage is a `Runner`; which one is set by `inference_mode` so the load tests can compare
 strategies on identical code:
 
+* threadpool  MicroBatcher with max_batch=1: one request per call on a thread pool (default)
 * batched     MicroBatcher with batching, pipelining and admission control
-* threadpool  MicroBatcher with max_batch=1: one request per call on a thread pool
 * inline      the call runs on the event loop (blocks every other request while it runs)
 """
 

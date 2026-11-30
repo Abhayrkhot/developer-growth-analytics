@@ -104,15 +104,27 @@ idempotent on event UUID, with events that fail the tracking plan written to a q
 instead of being dropped. The analysis can be rerun from the warehouse without depending on a
 vendor UI, and the same code runs on simulated or historical data.
 
-### D6. Inference off the event loop, with micro-batching and admission control
+### D6. Inference off the event loop, on a thread pool with admission control
 
-Model inference is CPU-bound. Running it on the asyncio loop stalls every other request.
-Requests are queued to a batcher that runs ONNX Runtime in a worker thread (ONNX Runtime
-releases the GIL) and groups concurrent requests into one batch, bounded by a maximum batch size
-and a maximum wait of a few milliseconds. When the queue's expected wait exceeds the latency
-budget the service rejects the request with 503 and `Retry-After` instead of letting every
-request get slow. The load tests compare the three designs (inline, thread pool per request,
-micro-batching) at equal CPU.
+Model inference is CPU-bound. Running it on the asyncio loop stalls every other request. Each
+model call runs in a worker thread (ONNX Runtime, NumPy and FAISS release the GIL), one worker
+per CPU, counted from the cgroup quota so that a `--cpus 2` container gets two workers rather
+than one per host CPU. When work is queued ahead of a request and its expected time to result
+exceeds the 250 ms budget, the service rejects it with 503 and `Retry-After` instead of letting
+every request get slow. A request that would start at once is always admitted.
+
+Micro-batching was built and measured, and is not the default. The load tests compare four
+strategies on the same code and 2 vCPU (README, "Load test"). The thread pool held the most
+sessions within the SLO and degraded most gently past it. Readers think for seconds between
+runs, so arrivals are sparse: batches averaged 1.0 to 2.1 requests even past saturation, too
+few to amortise anything, while the fill wait and the single batch in flight add queueing. The
+batcher stays available (`DGA_INFERENCE_MODE=batched`) for a workload with denser arrivals.
+
+The first sweep also found a failure mode of the admission control itself. It judged every
+request, including one that would start on an idle worker, by a moving average of batch time.
+A few slow batches pushed the average over the budget; from then on every request was rejected,
+nothing completed to correct the average, and one stage served nothing for the rest of the run.
+Only requests with work queued ahead of them are now shed, and a regression test pins it.
 
 ### D7. Sequential testing for a low-traffic site
 
