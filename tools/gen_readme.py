@@ -118,37 +118,50 @@ def loadtest() -> str:
         "pipelined": "Pipelined micro-batching, one batch per vCPU, no wait",
     }
     head = [
-        f"| Strategy (same code, same {len(env['api_cpus'].split(','))} vCPU) | Sessions at "
-        f"p95 < {slo} ms and < 1% errors |",
-        "|---|---:|",
+        f"| Strategy (same code, same {env['api_vcpus']} vCPU) | Sessions at p95 < {slo} ms "
+        "and < 1% errors | p99 there | Next step up |",
+        "|---|---:|---:|---|",
     ]
     for mode, m in data["modes"].items():
-        head.append(f"| {names[mode]} | {m['capacity_sessions']:,} |")
+        cap = m["capacity_sessions"]
+        at = next((s for s in m["steps"] if s["sessions"] == cap), None)
+        above = next((s for s in m["steps"] if s["sessions"] > cap), None)
+        over = (
+            f"{above['sessions']:,}: p95 {above['p95_ms']:.0f} ms, {above['error_rate']:.1%} errors"
+            if above
+            else "not reached"
+        )
+        p99 = f"{at['p99_ms']:.0f} ms" if at else "n/a"
+        head.append(f"| {names[mode]} | {cap:,} | {p99} | {over} |")
+    best = data.get("best_mode")
+    steps = data["modes"][best]["steps"] if best else []
+    batches = any(s.get("server", {}).get("embed_mean_batch", 1.0) != 1.0 for s in steps)
     rows = [
-        "| Sessions | Runs/s | p50 | p95 | p99 | Errors | Shed | Cache hits | Mean embed batch |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Sessions | Runs/s | p50 | p95 | p99 | Errors | Shed | Cache hits |"
+        + (" Mean embed batch |" if batches else ""),
+        "|---:|---:|---:|---:|---:|---:|---:|---:|" + ("---:|" if batches else ""),
     ]
-    best = data["modes"].get("batched", {"steps": []})
-    for s in best["steps"]:
+    for s in steps:
         rows.append(
             f"| {s['sessions']:,} | {s['runs_per_s']:.1f} | {s['p50_ms']:.0f} ms | "
             f"{s['p95_ms']:.0f} ms | {s['p99_ms']:.0f} ms | {s['error_rate']:.2%} | {s['shed']} | "
-            f"{s['cache_hit_rate']:.0%} | {s.get('server', {}).get('embed_mean_batch', 0):.1f} |"
+            f"{s['cache_hit_rate']:.0%} |"
+            + (f" {s.get('server', {}).get('embed_mean_batch', 0):.1f} |" if batches else "")
         )
     return "\n".join(
         [
             *head,
             "",
-            "Micro-batching + admission control, step by step:",
+            f"{names[best] if best else 'Best strategy'} (the service default), step by step:",
             "",
             *rows,
             "",
             f"k6 session model: each session runs a demo, then thinks 3 to 10 s, 40% router, 40% "
-            f"retrieval, 20% quantize, 30% example inputs. Latency is the steady state after a "
-            f"{env['ramp_s']} s ramp, over {env['hold_s']} s per step. API pinned to CPUs "
-            f"{env['api_cpus']} (one hyperthreaded P-core of an {env['host_cpu']}), k6 and "
-            f"Postgres on other cores; every run is written to Postgres. Commit "
-            f"`{env['git_sha']}`. Source: "
+            f"retrieval, 20% quantize, 30% example inputs. Latency is of successful runs, in the "
+            f"steady state after a {env['ramp_s']} s ramp, over {env['hold_s']} s per step; "
+            f"errors include every rejected run. API pinned to CPUs {env['api_cpus']} (one "
+            f"hyperthreaded P-core of a {env['host_cpu']}), k6 and Postgres on other cores; "
+            f"every run is written to Postgres. Commit `{env['git_sha']}`. Source: "
             f"[`results/loadtest/{data['label']}/summary.json`]"
             f"(results/loadtest/{data['label']}/summary.json).",
         ]

@@ -5,8 +5,8 @@ move through it, and the experiment platform used to improve it.
 
 - **Site**: Next.js and TypeScript, statically generated MDX articles, interactive demos loaded
   only when they scroll into view, Lighthouse budgets enforced in CI.
-- **Demo service**: async FastAPI running ONNX models behind a micro-batcher with admission
-  control, load-tested with a k6 session model.
+- **Demo service**: async FastAPI running ONNX models on a CPU-sized thread pool with admission
+  control, load-tested with a k6 session model against three other execution strategies.
 - **Analytics**: a typed tracking plan (12 event types) generated into the site's SDK and the
   service's models, PostHog for collection, PostgreSQL as the system of record for funnels,
   attribution and experiments.
@@ -49,7 +49,27 @@ category drops below 95 (`apps/web/lighthouserc.cjs`).
 ### Demo service capacity
 
 <!-- BEGIN:loadtest -->
-_Not measured yet._
+| Strategy (same code, same 2 vCPU) | Sessions at p95 < 300 ms and < 1% errors | p99 there | Next step up |
+|---|---:|---:|---|
+| Inference on the event loop | 300 | 212 ms | 400: p95 444 ms, 0.0% errors |
+| Thread pool, one request per call | 500 | 262 ms | 600: p95 270 ms, 3.4% errors |
+| Micro-batching, one batch in flight, 2 ms wait | 300 | 351 ms | 400: p95 308 ms, 0.7% errors |
+| Pipelined micro-batching, one batch per vCPU, no wait | 400 | 216 ms | 500: p95 287 ms, 1.1% errors |
+
+Thread pool, one request per call (the service default), step by step:
+
+| Sessions | Runs/s | p50 | p95 | p99 | Errors | Shed | Cache hits |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 200 | 30.8 | 22 ms | 63 ms | 96 ms | 0.00% | 0 | 42% |
+| 300 | 45.9 | 24 ms | 81 ms | 123 ms | 0.00% | 0 | 42% |
+| 400 | 61.2 | 25 ms | 110 ms | 169 ms | 0.02% | 2 | 44% |
+| 500 | 76.6 | 32 ms | 191 ms | 262 ms | 0.54% | 74 | 44% |
+| 600 | 91.1 | 55 ms | 270 ms | 333 ms | 3.39% | 556 | 44% |
+| 700 | 105.3 | 98 ms | 307 ms | 363 ms | 8.94% | 1695 | 47% |
+| 800 | 121.0 | 39 ms | 318 ms | 372 ms | 14.07% | 3063 | 51% |
+| 1,000 | 150.8 | 26 ms | 344 ms | 402 ms | 23.46% | 6369 | 58% |
+
+k6 session model: each session runs a demo, then thinks 3 to 10 s, 40% router, 40% retrieval, 20% quantize, 30% example inputs. Latency is of successful runs, in the steady state after a 60 s ramp, over 180 s per step; errors include every rejected run. API pinned to CPUs 10,11 (one hyperthreaded P-core of a 12th Gen Intel(R) Core(TM) i7-12700H), k6 and Postgres on other cores; every run is written to Postgres. Commit `bcaec4b`. Source: [`results/loadtest/box-2vcpu/summary.json`](results/loadtest/box-2vcpu/summary.json).
 <!-- END:loadtest -->
 
 ### Experiment engine
@@ -97,7 +117,7 @@ embedder, no reranker), so it is measured on its own:
 | `tracking-plan.yaml` | Event definitions, the single source of truth for analytics |
 | `tools/trackgen.py` | Generates the TypeScript SDK types, Pydantic models and docs from the plan |
 | `apps/web` | The site: Next.js App Router, MDX articles in `content/posts`, demo islands, typed analytics SDK, edge proxy |
-| `services/demo-api` | FastAPI demo service: ONNX embedder, router, hybrid search, quantizer, micro-batcher |
+| `services/demo-api` | FastAPI demo service: ONNX embedder, router, hybrid search, quantizer, batcher with admission control |
 | `analytics` | PostHog to Postgres sync, dbt warehouse models, traffic simulator, experiment engine |
 | `db/migrations` | Postgres schema (dbmate): `app` (service), `raw` (synced events) |
 | `loadtest` | k6 session model and the capacity sweep |

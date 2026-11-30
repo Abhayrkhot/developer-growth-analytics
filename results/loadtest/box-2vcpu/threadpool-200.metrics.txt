@@ -1,0 +1,266 @@
+# HELP dga_requests_total HTTP requests
+# TYPE dga_requests_total counter
+dga_requests_total{route="/readyz",status="200"} 1.0
+dga_requests_total{route="/v1/demos",status="200"} 1.0
+dga_requests_total{route="/v1/sessions",status="201"} 200.0
+dga_requests_total{route="/v1/demos/{demo}/runs",status="200"} 6574.0
+# HELP dga_requests_created HTTP requests
+# TYPE dga_requests_created gauge
+dga_requests_created{route="/readyz",status="200"} 1.7960638589677885e+09
+dga_requests_created{route="/v1/demos",status="200"} 1.7960638592146223e+09
+dga_requests_created{route="/v1/sessions",status="201"} 1.7960638595177677e+09
+dga_requests_created{route="/v1/demos/{demo}/runs",status="200"} 1.7960638595195835e+09
+# HELP dga_request_seconds Request latency
+# TYPE dga_request_seconds histogram
+dga_request_seconds_bucket{le="0.005",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.01",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.025",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.05",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.075",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.1",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.15",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.2",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.25",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.3",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.4",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="0.5",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="1.0",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="2.0",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="5.0",route="/readyz"} 1.0
+dga_request_seconds_bucket{le="+Inf",route="/readyz"} 1.0
+dga_request_seconds_count{route="/readyz"} 1.0
+dga_request_seconds_sum{route="/readyz"} 0.0016798899741843343
+dga_request_seconds_bucket{le="0.005",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.01",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.025",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.05",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.075",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.1",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.15",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.2",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.25",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.3",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.4",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="0.5",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="1.0",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="2.0",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="5.0",route="/v1/demos"} 1.0
+dga_request_seconds_bucket{le="+Inf",route="/v1/demos"} 1.0
+dga_request_seconds_count{route="/v1/demos"} 1.0
+dga_request_seconds_sum{route="/v1/demos"} 0.000533047947101295
+dga_request_seconds_bucket{le="0.005",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.01",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.025",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.05",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.075",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.1",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.15",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.2",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.25",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.3",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.4",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="0.5",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="1.0",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="2.0",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="5.0",route="/v1/sessions"} 200.0
+dga_request_seconds_bucket{le="+Inf",route="/v1/sessions"} 200.0
+dga_request_seconds_count{route="/v1/sessions"} 200.0
+dga_request_seconds_sum{route="/v1/sessions"} 0.18628366955090314
+dga_request_seconds_bucket{le="0.005",route="/v1/demos/{demo}/runs"} 2698.0
+dga_request_seconds_bucket{le="0.01",route="/v1/demos/{demo}/runs"} 2716.0
+dga_request_seconds_bucket{le="0.025",route="/v1/demos/{demo}/runs"} 3739.0
+dga_request_seconds_bucket{le="0.05",route="/v1/demos/{demo}/runs"} 5927.0
+dga_request_seconds_bucket{le="0.075",route="/v1/demos/{demo}/runs"} 6395.0
+dga_request_seconds_bucket{le="0.1",route="/v1/demos/{demo}/runs"} 6513.0
+dga_request_seconds_bucket{le="0.15",route="/v1/demos/{demo}/runs"} 6563.0
+dga_request_seconds_bucket{le="0.2",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="0.25",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="0.3",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="0.4",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="0.5",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="1.0",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="2.0",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="5.0",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_bucket{le="+Inf",route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_count{route="/v1/demos/{demo}/runs"} 6574.0
+dga_request_seconds_sum{route="/v1/demos/{demo}/runs"} 145.71185557043646
+# HELP dga_request_seconds_created Request latency
+# TYPE dga_request_seconds_created gauge
+dga_request_seconds_created{route="/readyz"} 1.7960638589677486e+09
+dga_request_seconds_created{route="/v1/demos"} 1.7960638592145846e+09
+dga_request_seconds_created{route="/v1/sessions"} 1.7960638595177295e+09
+dga_request_seconds_created{route="/v1/demos/{demo}/runs"} 1.7960638595195522e+09
+# HELP dga_demo_runs_total Demo runs by outcome
+# TYPE dga_demo_runs_total counter
+dga_demo_runs_total{demo="router",outcome="succeeded"} 2663.0
+dga_demo_runs_total{demo="quantize",outcome="succeeded"} 1299.0
+dga_demo_runs_total{demo="retrieval",outcome="succeeded"} 2612.0
+# HELP dga_demo_runs_created Demo runs by outcome
+# TYPE dga_demo_runs_created gauge
+dga_demo_runs_created{demo="router",outcome="succeeded"} 1.7960638595194035e+09
+dga_demo_runs_created{demo="quantize",outcome="succeeded"} 1.7960638598885906e+09
+dga_demo_runs_created{demo="retrieval",outcome="succeeded"} 1.796063860123022e+09
+# HELP dga_batch_size Items per batch
+# TYPE dga_batch_size histogram
+dga_batch_size_bucket{batcher="embed",le="1.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="2.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="4.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="8.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="12.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="16.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="24.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="32.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="64.0"} 3688.0
+dga_batch_size_bucket{batcher="embed",le="+Inf"} 3688.0
+dga_batch_size_count{batcher="embed"} 3688.0
+dga_batch_size_sum{batcher="embed"} 3688.0
+dga_batch_size_bucket{batcher="route",le="1.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="2.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="4.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="8.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="12.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="16.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="24.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="32.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="64.0"} 1847.0
+dga_batch_size_bucket{batcher="route",le="+Inf"} 1847.0
+dga_batch_size_count{batcher="route"} 1847.0
+dga_batch_size_sum{batcher="route"} 1847.0
+dga_batch_size_bucket{batcher="search",le="1.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="2.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="4.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="8.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="12.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="16.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="24.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="32.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="64.0"} 1841.0
+dga_batch_size_bucket{batcher="search",le="+Inf"} 1841.0
+dga_batch_size_count{batcher="search"} 1841.0
+dga_batch_size_sum{batcher="search"} 1841.0
+dga_batch_size_bucket{batcher="quantize",le="1.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="2.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="4.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="8.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="12.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="16.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="24.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="32.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="64.0"} 176.0
+dga_batch_size_bucket{batcher="quantize",le="+Inf"} 176.0
+dga_batch_size_count{batcher="quantize"} 176.0
+dga_batch_size_sum{batcher="quantize"} 176.0
+# HELP dga_batch_size_created Items per batch
+# TYPE dga_batch_size_created gauge
+dga_batch_size_created{batcher="embed"} 1.7960638578178208e+09
+dga_batch_size_created{batcher="route"} 1.7960638578204515e+09
+dga_batch_size_created{batcher="search"} 1.796063857907907e+09
+dga_batch_size_created{batcher="quantize"} 1.796063858079422e+09
+# HELP dga_batch_seconds Batch compute time
+# TYPE dga_batch_seconds histogram
+dga_batch_seconds_bucket{batcher="embed",le="0.005"} 0.0
+dga_batch_seconds_bucket{batcher="embed",le="0.01"} 13.0
+dga_batch_seconds_bucket{batcher="embed",le="0.025"} 2624.0
+dga_batch_seconds_bucket{batcher="embed",le="0.05"} 3628.0
+dga_batch_seconds_bucket{batcher="embed",le="0.075"} 3683.0
+dga_batch_seconds_bucket{batcher="embed",le="0.1"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.15"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.2"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.25"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.3"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.4"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="0.5"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="1.0"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="2.0"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="5.0"} 3688.0
+dga_batch_seconds_bucket{batcher="embed",le="+Inf"} 3688.0
+dga_batch_seconds_count{batcher="embed"} 3688.0
+dga_batch_seconds_sum{batcher="embed"} 82.04414581542369
+dga_batch_seconds_bucket{batcher="route",le="0.005"} 1660.0
+dga_batch_seconds_bucket{batcher="route",le="0.01"} 1769.0
+dga_batch_seconds_bucket{batcher="route",le="0.025"} 1843.0
+dga_batch_seconds_bucket{batcher="route",le="0.05"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.075"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.1"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.15"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.2"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.25"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.3"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.4"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="0.5"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="1.0"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="2.0"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="5.0"} 1847.0
+dga_batch_seconds_bucket{batcher="route",le="+Inf"} 1847.0
+dga_batch_seconds_count{batcher="route"} 1847.0
+dga_batch_seconds_sum{batcher="route"} 6.068822697619908
+dga_batch_seconds_bucket{batcher="search",le="0.005"} 0.0
+dga_batch_seconds_bucket{batcher="search",le="0.01"} 0.0
+dga_batch_seconds_bucket{batcher="search",le="0.025"} 1561.0
+dga_batch_seconds_bucket{batcher="search",le="0.05"} 1818.0
+dga_batch_seconds_bucket{batcher="search",le="0.075"} 1838.0
+dga_batch_seconds_bucket{batcher="search",le="0.1"} 1840.0
+dga_batch_seconds_bucket{batcher="search",le="0.15"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="0.2"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="0.25"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="0.3"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="0.4"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="0.5"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="1.0"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="2.0"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="5.0"} 1841.0
+dga_batch_seconds_bucket{batcher="search",le="+Inf"} 1841.0
+dga_batch_seconds_count{batcher="search"} 1841.0
+dga_batch_seconds_sum{batcher="search"} 31.96891932655126
+dga_batch_seconds_bucket{batcher="quantize",le="0.005"} 0.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.01"} 0.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.025"} 0.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.05"} 36.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.075"} 98.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.1"} 141.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.15"} 167.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.2"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.25"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.3"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.4"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="0.5"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="1.0"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="2.0"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="5.0"} 176.0
+dga_batch_seconds_bucket{batcher="quantize",le="+Inf"} 176.0
+dga_batch_seconds_count{batcher="quantize"} 176.0
+dga_batch_seconds_sum{batcher="quantize"} 13.847774335299619
+# HELP dga_batch_seconds_created Batch compute time
+# TYPE dga_batch_seconds_created gauge
+dga_batch_seconds_created{batcher="embed"} 1.796063857817861e+09
+dga_batch_seconds_created{batcher="route"} 1.796063857820479e+09
+dga_batch_seconds_created{batcher="search"} 1.7960638579079354e+09
+dga_batch_seconds_created{batcher="quantize"} 1.7960638580794516e+09
+# HELP dga_queue_depth Queued requests
+# TYPE dga_queue_depth gauge
+dga_queue_depth{batcher="embed"} 0.0
+dga_queue_depth{batcher="route"} 0.0
+dga_queue_depth{batcher="search"} 0.0
+dga_queue_depth{batcher="quantize"} 0.0
+# HELP dga_shed_total Requests rejected by admission control
+# TYPE dga_shed_total counter
+# HELP dga_cache_total Result cache lookups
+# TYPE dga_cache_total counter
+dga_cache_total{demo="router",hit="false"} 1847.0
+dga_cache_total{demo="retrieval",hit="false"} 1841.0
+dga_cache_total{demo="quantize",hit="false"} 176.0
+dga_cache_total{demo="router",hit="true"} 821.0
+dga_cache_total{demo="retrieval",hit="true"} 776.0
+dga_cache_total{demo="quantize",hit="true"} 1127.0
+# HELP dga_cache_created Result cache lookups
+# TYPE dga_cache_created gauge
+dga_cache_created{demo="router",hit="false"} 1.796063857806432e+09
+dga_cache_created{demo="retrieval",hit="false"} 1.7960638578789866e+09
+dga_cache_created{demo="quantize",hit="false"} 1.796063858008434e+09
+dga_cache_created{demo="router",hit="true"} 1.7960638595193832e+09
+dga_cache_created{demo="retrieval",hit="true"} 1.796063860122972e+09
+dga_cache_created{demo="quantize",hit="true"} 1.7960638653744507e+09
+# HELP dga_analytics_dropped_records Analytics records dropped since start
+# TYPE dga_analytics_dropped_records gauge
+dga_analytics_dropped_records{sink="postgres"} 0.0
+dga_analytics_dropped_records{sink="posthog"} 0.0

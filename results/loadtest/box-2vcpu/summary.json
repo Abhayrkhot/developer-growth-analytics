@@ -1,0 +1,690 @@
+{
+  "label": "box-2vcpu",
+  "slo_p95_ms": 300,
+  "max_error_rate": 0.01,
+  "env": {
+    "host_cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "api_cpus": "10,11",
+    "k6_cpus": "16-19",
+    "pg_cpus": "14,15",
+    "api_vcpus": 2,
+    "threadpool": "one worker per vCPU, 1 ONNX thread each",
+    "inline_and_batched": "ONNX Runtime with one thread per vCPU; batched waits up to 2 ms",
+    "pipelined": "one batch in flight per vCPU, 1 ONNX thread each, no wait",
+    "ramp_s": 60,
+    "hold_s": 180,
+    "git_sha": "bcaec4b",
+    "date": "2026-11-30T20:12:40Z",
+    "load_average": "7.94 7.31 5.68"
+  },
+  "modes": {
+    "inline": {
+      "capacity_sessions": 300,
+      "passing": [
+        200,
+        300
+      ],
+      "steps": [
+        {
+          "sessions": 200,
+          "runs": 5510,
+          "runs_per_s": 30.61,
+          "p50_ms": 25.8,
+          "p95_ms": 119.4,
+          "p99_ms": 230.3,
+          "max_ms": 424.4,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4223,
+          "per_demo_p95_ms": {
+            "router": 119.5,
+            "retrieval": 128.2,
+            "quantize": 99.6
+          },
+          "meets_slo": true,
+          "server": {}
+        },
+        {
+          "sessions": 300,
+          "runs": 8263,
+          "runs_per_s": 45.91,
+          "p50_ms": 30.6,
+          "p95_ms": 135.4,
+          "p99_ms": 211.9,
+          "max_ms": 373.8,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4416,
+          "per_demo_p95_ms": {
+            "router": 135.3,
+            "retrieval": 138.8,
+            "quantize": 127.7
+          },
+          "meets_slo": true,
+          "server": {}
+        },
+        {
+          "sessions": 400,
+          "runs": 10809,
+          "runs_per_s": 60.05,
+          "p50_ms": 90.7,
+          "p95_ms": 444.3,
+          "p99_ms": 666.5,
+          "max_ms": 948.5,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4294,
+          "per_demo_p95_ms": {
+            "router": 449.2,
+            "retrieval": 451.9,
+            "quantize": 411.8
+          },
+          "meets_slo": false,
+          "server": {}
+        },
+        {
+          "sessions": 500,
+          "runs": 12656,
+          "runs_per_s": 70.31,
+          "p50_ms": 639.8,
+          "p95_ms": 1412.0,
+          "p99_ms": 1678.1,
+          "max_ms": 2050.2,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4331,
+          "per_demo_p95_ms": {
+            "router": 1417.7,
+            "retrieval": 1405.8,
+            "quantize": 1411.1
+          },
+          "meets_slo": false,
+          "server": {}
+        },
+        {
+          "sessions": 600,
+          "runs": 12911,
+          "runs_per_s": 71.73,
+          "p50_ms": 1913.1,
+          "p95_ms": 2724.5,
+          "p99_ms": 3118.4,
+          "max_ms": 3434.1,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4327,
+          "per_demo_p95_ms": {
+            "router": 2698.0,
+            "retrieval": 2737.7,
+            "quantize": 2747.6
+          },
+          "meets_slo": false,
+          "server": {}
+        }
+      ]
+    },
+    "threadpool": {
+      "capacity_sessions": 500,
+      "passing": [
+        200,
+        300,
+        400,
+        500
+      ],
+      "steps": [
+        {
+          "sessions": 200,
+          "runs": 5551,
+          "runs_per_s": 30.84,
+          "p50_ms": 22.1,
+          "p95_ms": 62.7,
+          "p99_ms": 95.9,
+          "max_ms": 194.7,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4241,
+          "per_demo_p95_ms": {
+            "router": 52.7,
+            "retrieval": 69.6,
+            "quantize": 66.1
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 300,
+          "runs": 8261,
+          "runs_per_s": 45.89,
+          "p50_ms": 24.0,
+          "p95_ms": 81.3,
+          "p99_ms": 123.4,
+          "max_ms": 263.7,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4182,
+          "per_demo_p95_ms": {
+            "router": 68.0,
+            "retrieval": 95.2,
+            "quantize": 28.2
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 400,
+          "runs": 11020,
+          "runs_per_s": 61.22,
+          "p50_ms": 25.1,
+          "p95_ms": 110.1,
+          "p99_ms": 169.1,
+          "max_ms": 419.8,
+          "error_rate": 0.00018,
+          "shed": 2,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4412,
+          "per_demo_p95_ms": {
+            "router": 94.7,
+            "retrieval": 126.3,
+            "quantize": 20.2
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 500,
+          "runs": 13785,
+          "runs_per_s": 76.58,
+          "p50_ms": 31.5,
+          "p95_ms": 190.9,
+          "p99_ms": 262.1,
+          "max_ms": 419.4,
+          "error_rate": 0.00537,
+          "shed": 74,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4359,
+          "per_demo_p95_ms": {
+            "router": 173.2,
+            "retrieval": 214.5,
+            "quantize": 30.6
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 600,
+          "runs": 16396,
+          "runs_per_s": 91.09,
+          "p50_ms": 54.9,
+          "p95_ms": 269.5,
+          "p99_ms": 332.9,
+          "max_ms": 546.5,
+          "error_rate": 0.03391,
+          "shed": 556,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4417,
+          "per_demo_p95_ms": {
+            "router": 253.9,
+            "retrieval": 291.4,
+            "quantize": 37.8
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 700,
+          "runs": 18952,
+          "runs_per_s": 105.29,
+          "p50_ms": 98.2,
+          "p95_ms": 307.0,
+          "p99_ms": 363.3,
+          "max_ms": 562.2,
+          "error_rate": 0.08944,
+          "shed": 1695,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4734,
+          "per_demo_p95_ms": {
+            "router": 286.4,
+            "retrieval": 331.6,
+            "quantize": 35.4
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 800,
+          "runs": 21775,
+          "runs_per_s": 120.97,
+          "p50_ms": 38.7,
+          "p95_ms": 318.0,
+          "p99_ms": 371.7,
+          "max_ms": 533.9,
+          "error_rate": 0.14067,
+          "shed": 3063,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.512,
+          "per_demo_p95_ms": {
+            "router": 298.9,
+            "retrieval": 345.5,
+            "quantize": 35.7
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        },
+        {
+          "sessions": 1000,
+          "runs": 27149,
+          "runs_per_s": 150.83,
+          "p50_ms": 25.5,
+          "p95_ms": 343.5,
+          "p99_ms": 402.3,
+          "max_ms": 615.3,
+          "error_rate": 0.23459,
+          "shed": 6369,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.5772,
+          "per_demo_p95_ms": {
+            "router": 319.7,
+            "retrieval": 373.2,
+            "quantize": 36.9
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.0,
+            "route_mean_batch": 1.0,
+            "search_mean_batch": 1.0
+          }
+        }
+      ]
+    },
+    "batched": {
+      "capacity_sessions": 300,
+      "passing": [
+        200,
+        300
+      ],
+      "steps": [
+        {
+          "sessions": 200,
+          "runs": 5550,
+          "runs_per_s": 30.83,
+          "p50_ms": 23.5,
+          "p95_ms": 88.5,
+          "p99_ms": 141.0,
+          "max_ms": 336.8,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4279,
+          "per_demo_p95_ms": {
+            "router": 80.1,
+            "retrieval": 96.9,
+            "quantize": 63.4
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.09,
+            "route_mean_batch": 1.04,
+            "search_mean_batch": 1.05
+          }
+        },
+        {
+          "sessions": 300,
+          "runs": 8242,
+          "runs_per_s": 45.79,
+          "p50_ms": 27.5,
+          "p95_ms": 189.4,
+          "p99_ms": 351.0,
+          "max_ms": 622.5,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4356,
+          "per_demo_p95_ms": {
+            "router": 200.7,
+            "retrieval": 222.7,
+            "quantize": 12.6
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.2,
+            "route_mean_batch": 1.11,
+            "search_mean_batch": 1.11
+          }
+        },
+        {
+          "sessions": 400,
+          "runs": 11010,
+          "runs_per_s": 61.17,
+          "p50_ms": 36.2,
+          "p95_ms": 308.3,
+          "p99_ms": 537.6,
+          "max_ms": 912.2,
+          "error_rate": 0.00654,
+          "shed": 72,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4388,
+          "per_demo_p95_ms": {
+            "router": 330.6,
+            "retrieval": 355.3,
+            "quantize": 16.6
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.37,
+            "route_mean_batch": 1.22,
+            "search_mean_batch": 1.21
+          }
+        },
+        {
+          "sessions": 500,
+          "runs": 13562,
+          "runs_per_s": 75.34,
+          "p50_ms": 45.8,
+          "p95_ms": 580.2,
+          "p99_ms": 842.5,
+          "max_ms": 1425.6,
+          "error_rate": 0.06135,
+          "shed": 832,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.462,
+          "per_demo_p95_ms": {
+            "router": 594.3,
+            "retrieval": 643.7,
+            "quantize": 15.7
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.62,
+            "route_mean_batch": 1.39,
+            "search_mean_batch": 1.38
+          }
+        },
+        {
+          "sessions": 600,
+          "runs": 16282,
+          "runs_per_s": 90.46,
+          "p50_ms": 19.8,
+          "p95_ms": 744.8,
+          "p99_ms": 951.7,
+          "max_ms": 1232.4,
+          "error_rate": 0.15004,
+          "shed": 2443,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.5101,
+          "per_demo_p95_ms": {
+            "router": 763.2,
+            "retrieval": 810.6,
+            "quantize": 15.1
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.87,
+            "route_mean_batch": 1.56,
+            "search_mean_batch": 1.55
+          }
+        },
+        {
+          "sessions": 700,
+          "runs": 18920,
+          "runs_per_s": 105.11,
+          "p50_ms": 9.9,
+          "p95_ms": 815.4,
+          "p99_ms": 1004.8,
+          "max_ms": 1318.3,
+          "error_rate": 0.20666,
+          "shed": 3910,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.5472,
+          "per_demo_p95_ms": {
+            "router": 850.5,
+            "retrieval": 867.6,
+            "quantize": 14.7
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 2.1,
+            "route_mean_batch": 1.71,
+            "search_mean_batch": 1.71
+          }
+        }
+      ]
+    },
+    "pipelined": {
+      "capacity_sessions": 400,
+      "passing": [
+        200,
+        300,
+        400
+      ],
+      "steps": [
+        {
+          "sessions": 200,
+          "runs": 5548,
+          "runs_per_s": 30.82,
+          "p50_ms": 21.8,
+          "p95_ms": 65.2,
+          "p99_ms": 101.0,
+          "max_ms": 189.9,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4317,
+          "per_demo_p95_ms": {
+            "router": 53.8,
+            "retrieval": 71.3,
+            "quantize": 59.0
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.02,
+            "route_mean_batch": 1.02,
+            "search_mean_batch": 1.01
+          }
+        },
+        {
+          "sessions": 300,
+          "runs": 8278,
+          "runs_per_s": 45.99,
+          "p50_ms": 23.1,
+          "p95_ms": 88.9,
+          "p99_ms": 157.3,
+          "max_ms": 319.0,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4327,
+          "per_demo_p95_ms": {
+            "router": 80.6,
+            "retrieval": 98.2,
+            "quantize": 16.2
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.04,
+            "route_mean_batch": 1.03,
+            "search_mean_batch": 1.03
+          }
+        },
+        {
+          "sessions": 400,
+          "runs": 11011,
+          "runs_per_s": 61.17,
+          "p50_ms": 26.5,
+          "p95_ms": 126.8,
+          "p99_ms": 216.0,
+          "max_ms": 470.1,
+          "error_rate": 0.0,
+          "shed": 0,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4314,
+          "per_demo_p95_ms": {
+            "router": 126.1,
+            "retrieval": 145.9,
+            "quantize": 18.3
+          },
+          "meets_slo": true,
+          "server": {
+            "embed_mean_batch": 1.07,
+            "route_mean_batch": 1.05,
+            "search_mean_batch": 1.05
+          }
+        },
+        {
+          "sessions": 500,
+          "runs": 13633,
+          "runs_per_s": 75.74,
+          "p50_ms": 31.0,
+          "p95_ms": 286.8,
+          "p99_ms": 532.6,
+          "max_ms": 1265.4,
+          "error_rate": 0.01078,
+          "shed": 147,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4382,
+          "per_demo_p95_ms": {
+            "router": 324.0,
+            "retrieval": 315.8,
+            "quantize": 22.7
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.15,
+            "route_mean_batch": 1.11,
+            "search_mean_batch": 1.1
+          }
+        },
+        {
+          "sessions": 600,
+          "runs": 16289,
+          "runs_per_s": 90.49,
+          "p50_ms": 40.4,
+          "p95_ms": 606.9,
+          "p99_ms": 1000.0,
+          "max_ms": 1771.5,
+          "error_rate": 0.05838,
+          "shed": 951,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.4583,
+          "per_demo_p95_ms": {
+            "router": 646.1,
+            "retrieval": 697.8,
+            "quantize": 28.0
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.29,
+            "route_mean_batch": 1.2,
+            "search_mean_batch": 1.2
+          }
+        },
+        {
+          "sessions": 700,
+          "runs": 18994,
+          "runs_per_s": 105.52,
+          "p50_ms": 32.4,
+          "p95_ms": 824.3,
+          "p99_ms": 1167.5,
+          "max_ms": 1573.6,
+          "error_rate": 0.12767,
+          "shed": 2425,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.5002,
+          "per_demo_p95_ms": {
+            "router": 888.2,
+            "retrieval": 905.6,
+            "quantize": 24.1
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.44,
+            "route_mean_batch": 1.31,
+            "search_mean_batch": 1.3
+          }
+        },
+        {
+          "sessions": 800,
+          "runs": 21462,
+          "runs_per_s": 119.23,
+          "p50_ms": 18.7,
+          "p95_ms": 1064.6,
+          "p99_ms": 1381.5,
+          "max_ms": 2000.6,
+          "error_rate": 0.19295,
+          "shed": 4141,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.5413,
+          "per_demo_p95_ms": {
+            "router": 1109.5,
+            "retrieval": 1154.8,
+            "quantize": 24.4
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.57,
+            "route_mean_batch": 1.41,
+            "search_mean_batch": 1.4
+          }
+        },
+        {
+          "sessions": 1000,
+          "runs": 26860,
+          "runs_per_s": 149.22,
+          "p50_ms": 10.9,
+          "p95_ms": 1272.4,
+          "p99_ms": 1680.5,
+          "max_ms": 2001.8,
+          "error_rate": 0.29903,
+          "shed": 8009,
+          "rate_limited": 0,
+          "cache_hit_rate": 0.6223,
+          "per_demo_p95_ms": {
+            "router": 1332.4,
+            "retrieval": 1385.1,
+            "quantize": 29.7
+          },
+          "meets_slo": false,
+          "server": {
+            "embed_mean_batch": 1.69,
+            "route_mean_batch": 1.49,
+            "search_mean_batch": 1.49
+          }
+        }
+      ]
+    }
+  },
+  "best_mode": "threadpool"
+}

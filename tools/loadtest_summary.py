@@ -84,7 +84,21 @@ def summarize(directory: Path) -> dict[str, Any]:
         "max_error_rate": MAX_ERROR_RATE,
         "env": env,
         "modes": modes,
+        "best_mode": best_mode(modes),
     }
+
+
+def best_mode(modes: dict[str, Any]) -> str | None:
+    """The strategy with the most sessions within the SLO; ties go to the lower p99 there."""
+
+    def p99_at_capacity(m: dict[str, Any]) -> float:
+        at = [s for s in m["steps"] if s["sessions"] == m["capacity_sessions"]]
+        return at[0]["p99_ms"] if at else float("inf")
+
+    ranked = sorted(
+        modes, key=lambda k: (-modes[k]["capacity_sessions"], p99_at_capacity(modes[k]))
+    )
+    return ranked[0] if ranked and modes[ranked[0]]["capacity_sessions"] > 0 else None
 
 
 def main() -> None:
@@ -100,6 +114,7 @@ def main() -> None:
                 f"{s['sessions']}:{s['p95_ms']:.0f}ms/{s['error_rate']:.1%}" for s in m["steps"]
             )
         )
+    print(f"best: {summary['best_mode']}")
 
 
 if __name__ == "__main__":
