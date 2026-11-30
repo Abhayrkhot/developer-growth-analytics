@@ -15,6 +15,10 @@ args=(--rm -i -v "$PWD:/src" -v "$HOME/.cache/dgadev:/cache" -w /src
 [ -n "${DGA_CPUS:-}" ] && args+=(--cpus "$DGA_CPUS")
 [ -n "${DGA_CPUSET:-}" ] && args+=(--cpuset-cpus "$DGA_CPUSET")
 for m in ${DGA_MOUNTS:-}; do args+=(-v "$m:ro"); done
+# Pass connection settings through (for the warehouse timer); nothing else leaks in.
+for v in $(compgen -e | grep -E '^DGA_(DATABASE_URL|PG_[A-Z]+|POSTHOG_[A-Z_]+)$' || true); do
+  args+=(-e "$v")
+done
 if [ "${DGA_DOCKER:-0}" = 1 ]; then
   args+=(-v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)")
 fi

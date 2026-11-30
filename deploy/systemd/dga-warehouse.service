@@ -1,0 +1,14 @@
+# Warehouse refresh: PostHog -> raw.events, dbt build, experiment report.
+# Install as a user unit on the box:
+#   cp deploy/systemd/dga-warehouse.* ~/.config/systemd/user/ && systemctl --user daemon-reload
+#   systemctl --user enable --now dga-warehouse.timer
+# Reads DGA_DATABASE_URL, DGA_PG_*, DGA_POSTHOG_PROJECT_ID and DGA_POSTHOG_PERSONAL_API_KEY
+# from ~/.config/dga/warehouse.env (mode 600, never committed).
+[Unit]
+Description=developer-growth-analytics warehouse refresh
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/dga/warehouse.env
+WorkingDirectory=%h/Projects/developer-growth-analytics
+ExecStart=%h/Projects/developer-growth-analytics/scripts/dev.sh 'uv run dga-analytics sync && uv run dbt build --quiet --project-dir analytics/dbt --profiles-dir analytics/dbt && uv run dga-analytics report --experiment onboarding_v1 --dsn "$DGA_DATABASE_URL" --out results/experiments/onboarding_v1/live.json'
