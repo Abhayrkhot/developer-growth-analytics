@@ -49,6 +49,29 @@ category drops below 95 (`apps/web/lighthouserc.cjs`).
 _Not measured yet._
 <!-- END:loadtest -->
 
+### Experiment engine
+
+The onboarding experiment is pre-registered in
+[`docs/experiments/onboarding_v1.md`](docs/experiments/onboarding_v1.md). Before it sees real
+traffic, the engine is checked against simulations with known answers and a real randomized
+trial:
+
+<!-- BEGIN:experiments -->
+**Simulated** (known truth; tests the statistics, not the site): 24% baseline, 24% to 30% for the A/B rows, 4,000 experiments per row, 34 looks.
+
+| Procedure | False positives (A/A) | Power at 859/arm | Power at 1,718/arm | Mean stop, 1,718/arm max |
+|---|---:|---:|---:|---:|
+| Fixed horizon, one look | 4.9% | 79.3% | 97.5% | 1,718 (no early stop) |
+| z test at every look (peeking) | 29.7% | 89.1% | 99.2% | 382 |
+| Mixture SPRT at every look (used) | 1.5% | 48.5% | 88.3% | 912 |
+
+Peeking's power is not comparable: it buys it with a 29.7% false-positive rate. Interval coverage: fixed-horizon 95.6%; the confidence sequence held at every look simultaneously in 99.1% of runs. SRM at p < 0.001 with 1,718 units: a 52/48 split is caught 4.5% of the time, 55/45 81.0%. Regression adjustment on first-touch channel cut variance by only 2.9% (coverage 96.8%): new visitors have no pre-period behaviour to adjust for.
+
+**Real randomized trial**: Hillstrom MineThatData E-Mail Analytics Challenge (2008), 64,000 customers. Men's e-mail vs no e-mail, site visits: 10.6% to 18.3%, +7.66 points [7.00, 8.32]; SRM p = 0.90. Regression adjustment: variance -2.9%. Replayed in 200 random arrival orders, the sequential test stopped in 100.0% of them at a median 750 per arm (of 21,306), and its confidence sequence at the stop contained the full-sample estimate 100.0% of the time. Placebo A/A on the real no-e-mail arm (1,000 splits): 5.2% false positives at one look, 1.8% for the sequential test checked every 250 units.
+
+Sources: [`results/experiments/validation.json`](results/experiments/validation.json), [`results/experiments/hillstrom.json`](results/experiments/hillstrom.json).
+<!-- END:experiments -->
+
 ### Retrieval demo quality
 
 The live search demo is a cheaper configuration than the pipeline its article measures (small

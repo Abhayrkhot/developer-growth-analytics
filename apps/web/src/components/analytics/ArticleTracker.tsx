@@ -16,13 +16,26 @@ function repoFromHref(href: string): string | null {
 }
 
 /**
- * Article-level events: article_viewed on mount; article_read once the reader has scrolled
+ * Article-level events: article_viewed (and experiment_exposed) on mount; article_read once the reader has scrolled
  * through 60% of the article with 30 s of active time (tab visible, input in the last 30 s);
  * repo_clicked for links to GitHub repositories anywhere on the page.
  */
-export function ArticleTracker({ slug, hasDemo, words }: { slug: string; hasDemo: boolean; words: number }) {
+export function ArticleTracker({
+  slug,
+  hasDemo,
+  words,
+  arm,
+}: {
+  slug: string;
+  hasDemo: boolean;
+  words: number;
+  arm: "control" | "treatment" | null;
+}) {
   useEffect(() => {
     track("article_viewed", { slug, has_demo: hasDemo, word_count: words });
+    // Exposure: the demo's placement depends on the arm, so rendering an article with a demo
+    // in either arm is an exposure. The analysis starts each visitor at their first one.
+    if (hasDemo && arm) track("experiment_exposed", { experiment: "onboarding_v1", variant: arm, slug });
 
     const article = document.querySelector<HTMLElement>("article");
     let maxDepth = 0;
@@ -80,6 +93,6 @@ export function ArticleTracker({ slug, hasDemo, words }: { slug: string; hasDemo
       for (const ev of ["pointerdown", "keydown", "mousemove", "touchstart"] as const) window.removeEventListener(ev, onInput);
       document.removeEventListener("click", onClick, { capture: true });
     };
-  }, [slug, hasDemo, words]);
+  }, [slug, hasDemo, words, arm]);
   return null;
 }

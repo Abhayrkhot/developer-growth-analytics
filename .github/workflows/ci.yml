@@ -83,6 +83,7 @@ jobs:
         run: pnpm --filter @dga/web run lighthouse
         env:
           LHCI_RUNS: "3"
+          DEMO_API_STUB: "1"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

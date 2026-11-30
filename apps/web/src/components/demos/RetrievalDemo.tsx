@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { prepareSession } from "@/lib/demoApi";
 
+import { useDemoContext } from "./context";
+
 import { RunStatus } from "./RunStatus";
 import { useCatalog, useDemoRun } from "./useDemo";
 
@@ -25,8 +27,11 @@ interface RetrievalResult {
 export default function RetrievalDemo() {
   const catalog = useCatalog();
   const { state, run, interacted } = useDemoRun<RetrievalResult>("retrieval");
-  const [query, setQuery] = useState("");
+  const { placement } = useDemoContext();
+  const [edited, setQuery] = useState<string | null>(null);
   const examples = catalog?.retrieval.examples ?? [];
+  const query = edited ?? (placement === "header" ? (examples[0] ?? "") : "");
+  const isExample = examples.includes(query);
   const result = state.status === "done" ? state.result.result : null;
 
   return (
@@ -36,7 +41,7 @@ export default function RetrievalDemo() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim()) void run({ query }, examples.includes(query) ? "example" : "custom");
+          if (query.trim()) void run({ query }, isExample ? "example" : "custom");
         }}
       >
         <label htmlFor="retrieval-query">Question</label>
@@ -54,7 +59,7 @@ export default function RetrievalDemo() {
             }}
           />
           <button type="submit" className="btn btn-primary" disabled={!query.trim() || state.status === "running"}>
-            Search
+            {placement === "header" && isExample ? "Run this example" : "Search"}
           </button>
         </div>
         {examples.length > 0 ? (

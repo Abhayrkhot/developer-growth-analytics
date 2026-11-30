@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { prepareSession } from "@/lib/demoApi";
 
+import { useDemoContext } from "./context";
+
 import { RunStatus } from "./RunStatus";
 import { useCatalog, useDemoRun } from "./useDemo";
 
@@ -29,9 +31,14 @@ function pct(x: number): string {
 export default function RouterDemo() {
   const catalog = useCatalog();
   const { state, run, interacted } = useDemoRun<RouterResult>("router");
-  const [prompt, setPrompt] = useState("");
+  const { placement } = useDemoContext();
+  const [edited, setPrompt] = useState<string | null>(null);
   const [preset, setPreset] = useState<Preset>("balanced");
   const examples = catalog?.router.examples ?? [];
+  // Treatment (demo under the header) starts pre-filled with the first example.
+  const prefill = placement === "header" ? (examples[0] ?? "") : "";
+  const prompt = edited ?? prefill;
+  const isExample = examples.includes(prompt);
   const result = state.status === "done" ? state.result.result : null;
   const choice = result?.choices[preset];
   const ranked = result ? [...result.models].sort((a, b) => b.quality - a.quality) : [];
@@ -42,7 +49,7 @@ export default function RouterDemo() {
         className="demo-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (prompt.trim()) void run({ prompt }, examples.includes(prompt) ? "example" : "custom");
+          if (prompt.trim()) void run({ prompt }, isExample ? "example" : "custom");
         }}
       >
         <label htmlFor="router-prompt">Prompt</label>
@@ -77,7 +84,7 @@ export default function RouterDemo() {
         ) : null}
         <div className="demo-actions">
           <button type="submit" className="btn btn-primary" disabled={!prompt.trim() || state.status === "running"}>
-            Route it
+            {placement === "header" && isExample ? "Run this example" : "Route it"}
           </button>
         </div>
       </form>

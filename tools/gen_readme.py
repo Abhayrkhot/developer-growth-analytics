@@ -111,7 +111,8 @@ def loadtest() -> str:
     names = {
         "inline": "Inference on the event loop",
         "threadpool": "Thread pool, one request per call",
-        "batched": "Micro-batching + admission control",
+        "batched": "Micro-batching, one batch in flight, 2 ms wait",
+        "pipelined": "Pipelined micro-batching, one batch per vCPU, no wait",
     }
     head = [
         f"| Strategy (same code, same {len(env['api_cpus'].split(','))} vCPU) | Sessions at "
@@ -151,7 +152,86 @@ def loadtest() -> str:
     )
 
 
+def experiments() -> str:
+    sim = _load("experiments/validation.json")
+    rct = _load("experiments/hillstrom.json")
+    if sim is None or rct is None:
+        return "_Not measured yet._"
+    aa, ab, ab2 = sim["aa"], sim["ab"], sim["ab_larger_n"]
+    n = sim["planned_n_per_arm_for_24_to_30_pct"]
+
+    def pct(x: float) -> str:
+        return f"{x:.1%}"
+
+    sim_rows = [
+        "| Procedure | False positives (A/A) | Power at "
+        f"{n:,}/arm | Power at {2 * n:,}/arm | Mean stop, {2 * n:,}/arm max |",
+        "|---|---:|---:|---:|---:|",
+        f"| Fixed horizon, one look | {pct(aa['reject_rate']['fixed_horizon_one_look'])} | "
+        f"{pct(ab['reject_rate']['fixed_horizon_one_look'])} | "
+        f"{pct(ab2['reject_rate']['fixed_horizon_one_look'])} | {2 * n:,} (no early stop) |",
+        f"| z test at every look (peeking) | "
+        f"{pct(aa['reject_rate']['peeking_z_test_every_look'])} | "
+        f"{pct(ab['reject_rate']['peeking_z_test_every_look'])} | "
+        f"{pct(ab2['reject_rate']['peeking_z_test_every_look'])} | "
+        f"{ab2['mean_units_per_arm_at_stop']['peeking_z_test_every_look']:,.0f} |",
+        f"| Mixture SPRT at every look (used) | {pct(aa['reject_rate']['msprt_every_look'])} | "
+        f"{pct(ab['reject_rate']['msprt_every_look'])} | "
+        f"{pct(ab2['reject_rate']['msprt_every_look'])} | "
+        f"{ab2['mean_units_per_arm_at_stop']['msprt_every_look']:,.0f} |",
+    ]
+    ra = sim["regression_adjustment"]
+    srm = sim["srm_detection"]
+    fh, adj, rep, pl = (
+        rct["fixed_horizon"],
+        rct["regression_adjusted"],
+        rct["sequential_replay"],
+        rct["placebo_aa_on_no_email_arm"],
+    )
+    return "\n".join(
+        [
+            "**Simulated** (known truth; tests the statistics, not the site): 24% baseline, "
+            f"24% to 30% for the A/B rows, {aa['sims']:,} experiments per row, "
+            f"{aa['looks']} looks.",
+            "",
+            *sim_rows,
+            "",
+            "Peeking's power is not comparable: it buys it with a "
+            f"{pct(aa['reject_rate']['peeking_z_test_every_look'])} false-positive rate. "
+            f"Interval coverage: fixed-horizon {pct(ab['coverage']['fixed_interval_at_end'])}; "
+            "the confidence sequence held at every look simultaneously in "
+            f"{pct(ab['coverage']['confidence_sequence_all_looks'])} of runs. SRM at p < 0.001 "
+            f"with {srm['n_total']:,} units: a 52/48 split is caught "
+            f"{pct(srm['share_0.52'])} of the time, 55/45 {pct(srm['share_0.55'])}. Regression "
+            f"adjustment on first-touch channel cut variance by only "
+            f"{pct(ra['variance_reduction'])} (coverage {pct(ra['adjusted']['coverage'])}): new "
+            "visitors have no pre-period behaviour to adjust for.",
+            "",
+            f"**Real randomized trial**: {rct['dataset']}, {rct['rows']:,} customers. Men's "
+            f"e-mail vs no e-mail, site visits: {pct(fh['control_mean'])} to "
+            f"{pct(fh['treatment_mean'])}, +{fh['diff'] * 100:.2f} points "
+            f"[{fh['ci'][0] * 100:.2f}, {fh['ci'][1] * 100:.2f}]; SRM p = "
+            f"{rct['srm']['p_value']:.2f}. Regression adjustment: variance "
+            f"-{pct(adj['variance_reduction'])}. Replayed in {rep['orders']} random arrival "
+            f"orders, the sequential test stopped in {pct(rep['stopped_share'])} of them at a "
+            f"median {rep['median_units_per_arm_at_stop']:,.0f} per arm (of "
+            f"{rep['units_per_arm_available']:,}), and its confidence sequence at the stop "
+            "contained the full-sample estimate "
+            f"{pct(rep['cs_at_stop_contains_full_sample_estimate'])} of the time. Placebo A/A on "
+            f"the real no-e-mail arm ({pl['sims']:,} splits): "
+            f"{pct(pl['fixed_horizon_false_positive_rate'])} false positives at one look, "
+            f"{pct(pl['msprt_false_positive_rate_checking_every_look'])} for the sequential test "
+            "checked every 250 units.",
+            "",
+            "Sources: [`results/experiments/validation.json`]"
+            "(results/experiments/validation.json), "
+            "[`results/experiments/hillstrom.json`](results/experiments/hillstrom.json).",
+        ]
+    )
+
+
 SECTIONS: dict[str, Callable[[], str]] = {
+    "experiments": experiments,
     "lighthouse": lighthouse,
     "retrieval": retrieval_quality,
     "loadtest": loadtest,

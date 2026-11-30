@@ -1,0 +1,59 @@
+{
+  "dataset": "Hillstrom MineThatData E-Mail Analytics Challenge (2008)",
+  "source_sha256": "0e5893329d8b93cefecc571777672028290ab69865718020c78c7284f291aece",
+  "rows": 64000,
+  "arms": {
+    "Mens E-Mail": 21307,
+    "Womens E-Mail": 21387,
+    "No E-Mail": 21306
+  },
+  "srm": {
+    "chi2": 0.20253125000000002,
+    "p_value": 0.9036929575604196,
+    "mismatch": false
+  },
+  "comparison": "Mens E-Mail vs No E-Mail, metric: visit",
+  "fixed_horizon": {
+    "control_mean": 0.10616727682343002,
+    "treatment_mean": 0.18275684047496127,
+    "n_control": 21306,
+    "n_treatment": 21307,
+    "diff": 0.07658956365153125,
+    "se": 0.0033858878117283653,
+    "ci": [
+      0.06995334548485052,
+      0.08322578181821197
+    ],
+    "p_value": 2.7404293498294904e-113,
+    "rel_lift": 0.721404616781399,
+    "rel_ci": [
+      0.6403830325731383,
+      0.8064280084805107
+    ]
+  },
+  "regression_adjusted": {
+    "diff": 0.07619113767220806,
+    "se": 0.003335925784784105,
+    "ci": [
+      0.0696528432789327,
+      0.08272943206548342
+    ],
+    "variance_reduction": 0.029294182709432293,
+    "covariates": "recency, log1p(history), mens, womens, newbie, zip_code, channel"
+  },
+  "sequential_replay": {
+    "orders": 200,
+    "look_every_per_arm": 250,
+    "stopped_share": 1.0,
+    "median_units_per_arm_at_stop": 750.0,
+    "p90_units_per_arm_at_stop": 1000.0,
+    "units_per_arm_available": 21306,
+    "cs_at_stop_contains_full_sample_estimate": 1.0
+  },
+  "placebo_aa_on_no_email_arm": {
+    "sims": 1000,
+    "units_per_arm": 10653,
+    "fixed_horizon_false_positive_rate": 0.052,
+    "msprt_false_positive_rate_checking_every_look": 0.018
+  }
+}

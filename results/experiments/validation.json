@@ -1,0 +1,95 @@
+{
+  "label": "SIMULATED: validation of the statistics, not data about the site",
+  "generated_at": "2026-11-29T05:15:58+00:00",
+  "seed": 0,
+  "alpha": 0.05,
+  "planned_n_per_arm_for_24_to_30_pct": 859,
+  "aa": {
+    "sims": 4000,
+    "n_per_arm": 859,
+    "look_every": 25,
+    "looks": 34,
+    "p_control": 0.24,
+    "p_treatment": 0.24,
+    "tau": 0.06,
+    "reject_rate": {
+      "fixed_horizon_one_look": 0.04925,
+      "peeking_z_test_every_look": 0.297,
+      "msprt_every_look": 0.01525
+    },
+    "mean_units_per_arm_at_stop": {
+      "peeking_z_test_every_look": 665.88125,
+      "msprt_every_look": 843.45
+    },
+    "coverage": {
+      "fixed_interval_at_end": 0.95075,
+      "confidence_sequence_all_looks": 0.98475
+    }
+  },
+  "ab": {
+    "sims": 4000,
+    "n_per_arm": 859,
+    "look_every": 25,
+    "looks": 34,
+    "p_control": 0.24,
+    "p_treatment": 0.3,
+    "tau": 0.06,
+    "reject_rate": {
+      "fixed_horizon_one_look": 0.79325,
+      "peeking_z_test_every_look": 0.8915,
+      "msprt_every_look": 0.485
+    },
+    "mean_units_per_arm_at_stop": {
+      "peeking_z_test_every_look": 350.5375,
+      "msprt_every_look": 693.05
+    },
+    "coverage": {
+      "fixed_interval_at_end": 0.956,
+      "confidence_sequence_all_looks": 0.9905
+    }
+  },
+  "ab_larger_n": {
+    "sims": 4000,
+    "n_per_arm": 1718,
+    "look_every": 25,
+    "looks": 68,
+    "p_control": 0.24,
+    "p_treatment": 0.3,
+    "tau": 0.06,
+    "reject_rate": {
+      "fixed_horizon_one_look": 0.9755,
+      "peeking_z_test_every_look": 0.99225,
+      "msprt_every_look": 0.883
+    },
+    "mean_units_per_arm_at_stop": {
+      "peeking_z_test_every_look": 382.04375,
+      "msprt_every_look": 911.525
+    },
+    "coverage": {
+      "fixed_interval_at_end": 0.9505,
+      "confidence_sequence_all_looks": 0.982
+    }
+  },
+  "srm_detection": {
+    "share_0.5": 0.0005,
+    "share_0.52": 0.0455,
+    "share_0.55": 0.8105,
+    "n_total": 1718,
+    "threshold_p": 0.001
+  },
+  "regression_adjustment": {
+    "sims": 500,
+    "n_per_arm": 2000,
+    "true_effect": 0.06,
+    "unadjusted": {
+      "mean_estimate": 0.06035739656592723,
+      "mean_se": 0.01393306241354087
+    },
+    "adjusted": {
+      "mean_estimate": 0.06039712027665985,
+      "mean_se": 0.013728831095003297,
+      "coverage": 0.968
+    },
+    "variance_reduction": 0.029101212296029022
+  }
+}

@@ -2,8 +2,9 @@
 
     uv run python tools/loadtest_summary.py results/loadtest/box-2vcpu
 
-Capacity for a mode is the largest step whose steady-state p95 latency is under the SLO and
-whose error rate (any non-200, including shed and rate-limited runs) is under 1%.
+Capacity for a mode is the largest step whose steady-state p95 latency (of successful runs) is
+under the SLO and whose error rate (any non-200, including shed and rate-limited runs) is
+under 1%.
 """
 
 from __future__ import annotations
@@ -14,13 +15,14 @@ import re
 from pathlib import Path
 from typing import Any
 
-MODES = ("inline", "threadpool", "batched")
+MODES = ("inline", "threadpool", "batched", "pipelined")
 MAX_ERROR_RATE = 0.01
 
 
 def _step(path: Path) -> dict[str, Any]:
     d = json.loads(path.read_text())
-    lat = d["run_latency_ms"] or {}
+    # Latency of successful runs: shed requests return in milliseconds and would flatter p95.
+    lat = d.get("ok_latency_ms") or d["run_latency_ms"] or {}
     runs = int((d.get("runs") or {}).get("count", 0))
     hold = d["params"]["hold_s"]
     err = float((d.get("run_errors") or {}).get("rate", 1.0))

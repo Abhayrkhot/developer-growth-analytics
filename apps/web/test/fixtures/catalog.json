@@ -1,0 +1,113 @@
+{
+    "router": {
+        "examples": [
+            "Write a Python function that checks whether a string is a palindrome.",
+            "What is the capital of Australia?",
+            "Prove that the square root of 2 is irrational.",
+            "Summarize the main causes of the French Revolution in three sentences.",
+            "A train leaves at 3 pm at 60 mph and a second leaves the same station at 4 pm at 80 mph. When does the second train catch up?"
+        ],
+        "presets": {
+            "best": 0.0,
+            "balanced": 31.62,
+            "economy": 300.0,
+            "cheapest": 1000000.0
+        },
+        "max_chars": 2000
+    },
+    "retrieval": {
+        "examples": [
+            "Alfie Allen played Theon Greyjoy on which show?",
+            "Who worked on the origins of Mickey Mouse and created Oswald the Lucky Rabbit?",
+            "Which brother of John F. Kennedy had a memoir released September 14, 2009?",
+            "Who helped initially design the Gotha Go 229 and later died in Argentina in 1994?",
+            "Blackfin is a family of processors developed by the company that is headquartered in what city?"
+        ],
+        "max_chars": 300,
+        "docs": 100000,
+        "alpha": 0.7
+    },
+    "quantize": {
+        "source": "Qwen/Qwen3-0.6B@c1899de289a04d12100db370d81485cdf75e47ca, layer 14",
+        "matrices": [
+            {
+                "name": "self_attn.q_proj",
+                "shape": [
+                    2048,
+                    1024
+                ],
+                "description": "Attention query projection, layer 14"
+            },
+            {
+                "name": "self_attn.o_proj",
+                "shape": [
+                    1024,
+                    2048
+                ],
+                "description": "Attention output projection, layer 14"
+            },
+            {
+                "name": "mlp.up_proj",
+                "shape": [
+                    3072,
+                    1024
+                ],
+                "description": "MLP up projection, layer 14"
+            },
+            {
+                "name": "mlp.down_proj",
+                "shape": [
+                    1024,
+                    3072
+                ],
+                "description": "MLP down projection, layer 14"
+            }
+        ],
+        "bits": [
+            2,
+            3,
+            4,
+            8
+        ],
+        "group_sizes": [
+            32,
+            64,
+            128
+        ],
+        "granularities": [
+            "group",
+            "channel",
+            "tensor"
+        ],
+        "examples": [
+            {
+                "matrix": "mlp.down_proj",
+                "bits": 4,
+                "granularity": "group",
+                "group_size": 128,
+                "symmetric": false
+            },
+            {
+                "matrix": "mlp.down_proj",
+                "bits": 3,
+                "granularity": "group",
+                "group_size": 128,
+                "symmetric": false
+            },
+            {
+                "matrix": "mlp.down_proj",
+                "bits": 4,
+                "granularity": "channel",
+                "group_size": null,
+                "symmetric": true
+            },
+            {
+                "matrix": "self_attn.q_proj",
+                "bits": 2,
+                "granularity": "group",
+                "group_size": 32,
+                "symmetric": false
+            }
+        ]
+    }
+}

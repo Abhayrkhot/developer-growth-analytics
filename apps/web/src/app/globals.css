@@ -775,3 +775,11 @@ h3 {
 .share-bar a.chip {
   text-decoration: none;
 }
+
+.demo-pointer {
+  font-size: 0.95rem;
+}
+
+#demo {
+  scroll-margin-top: 1rem;
+}

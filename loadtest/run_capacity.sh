@@ -12,8 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODES=${MODES:-"inline threadpool batched"}
-STEPS=${STEPS:-"100 200 400 600 800 1000 1200 1500 2000"}
+MODES=${MODES:-"inline threadpool batched pipelined"}
+STEPS=${STEPS:-"200 300 400 500 600 700 800 1000"}
 API_CPUS=${API_CPUS:-10,11}
 K6_CPUS=${K6_CPUS:-16-19}
 PG_CPUS=${PG_CPUS:-14,15}
@@ -47,15 +47,21 @@ for mode in $MODES; do
   # Each strategy gets the same cores, configured sensibly for them:
   #   inline      one call at a time on the loop, ONNX Runtime using every core
   #   threadpool  one worker per core, one ONNX thread each (no oversubscription)
-  #   batched     one batch in flight, ONNX Runtime using every core
+  #   batched     one batch in flight, ONNX Runtime using every core, 2 ms to fill a batch
+  #   pipelined   one batch in flight per core, one ONNX thread each, no waiting: a batch is
+  #               whatever queued while the previous one ran
+  inflight=1; wait_ms=2; service_mode=$mode
   case $mode in
     threadpool) embed_threads=1; workers=$n_cpus ;;
+    pipelined) embed_threads=1; workers=$n_cpus; inflight=$n_cpus; wait_ms=0; service_mode=batched ;;
     *) embed_threads=$n_cpus; workers=$n_cpus ;;
   esac
   docker rm -f dga-lt-api >/dev/null 2>&1 || true
   docker run -d --name dga-lt-api --network $NET --cpuset-cpus "$API_CPUS" --memory 3g \
     -p "127.0.0.1:$PORT:26800" -v "$PWD/artifacts:/artifacts:ro" \
-    -e DGA_INFERENCE_MODE="$mode" -e DGA_EMBED_THREADS="$embed_threads" \
+    -e DGA_INFERENCE_MODE="$service_mode" -e DGA_EMBED_THREADS="$embed_threads" \
+    -e DGA_EMBED_INFLIGHT="$inflight" -e DGA_EMBED_MAX_WAIT_MS="$wait_ms" \
+    -e DGA_SEARCH_INFLIGHT="$inflight" -e DGA_SEARCH_MAX_WAIT_MS="$wait_ms" \
     -e DGA_THREADPOOL_WORKERS="$workers" -e DGA_QUANTIZE_THREADS=1 \
     -e DGA_DATABASE_URL="postgres://dga:loadtest@dga-lt-pg:5432/dga" \
     -e DGA_SESSION_SECRET=loadtest-secret-not-for-production \
@@ -78,7 +84,7 @@ for mode in $MODES; do
     if python3 - "$OUT/$mode-$n.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-p95 = (d.get("run_latency_ms") or {}).get("p(95)", 1e9)
+p95 = (d.get("ok_latency_ms") or d.get("run_latency_ms") or {}).get("p(95)", 1e9)
 err = (d.get("run_errors") or {}).get("rate", 1.0)
 sys.exit(0 if p95 > 5 * d["params"]["slo_ms"] or err > 0.2 else 1)
 PY
@@ -90,7 +96,8 @@ done
 cat > "$OUT/env.json" <<JSON
 {"host_cpu": "$host_info", "api_cpus": "$API_CPUS", "k6_cpus": "$K6_CPUS", "pg_cpus": "$PG_CPUS",
  "api_vcpus": $n_cpus, "threadpool": "one worker per vCPU, 1 ONNX thread each",
- "inline_and_batched": "ONNX Runtime with one thread per vCPU",
+ "inline_and_batched": "ONNX Runtime with one thread per vCPU; batched waits up to 2 ms",
+ "pipelined": "one batch in flight per vCPU, 1 ONNX thread each, no wait",
  "ramp_s": $RAMP_S, "hold_s": $HOLD_S, "git_sha": "$git_sha",
  "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "load_average": "$(cut -d' ' -f1-3 /proc/loadavg)"}
 JSON

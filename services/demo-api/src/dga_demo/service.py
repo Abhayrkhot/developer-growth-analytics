@@ -160,7 +160,7 @@ class DemoService:
             ],
             s.search_max_batch,
             s.search_max_wait_ms,
-            1,
+            s.search_inflight,
         )
         self.search = self._runner(
             "search",
@@ -172,7 +172,7 @@ class DemoService:
             ],
             s.search_max_batch,
             s.search_max_wait_ms,
-            1,
+            s.search_inflight,
         )
         self.quant = self._runner(
             "quantize",

@@ -110,3 +110,25 @@ def test_warehouse_handles_an_empty_day(
 ) -> None:
     dbt(dbt_env, "build", "--quiet")
     assert db.execute("select count(*) from analytics.fct_visitor_funnel").fetchone() == (0,)
+
+
+def test_report_applies_the_preregistered_rule(
+    db: psycopg.Connection[Any], dbt_env: dict[str, str]
+) -> None:
+    """SIMULATED: a large planted effect must be detected without SRM or assignment errors."""
+    from datetime import UTC, datetime
+
+    from dga_analytics.report import analyze
+
+    sim = simulate(SimConfig(visitors=3000, seed=11))
+    load(db, sim)
+    dbt(dbt_env, "build", "--quiet")
+    report = analyze(db, "onboarding_v1", now=datetime(2026, 12, 1, tzinfo=UTC))
+    assert report["assignment_mismatch_rate"] == 0
+    assert report["guardrails"]["srm_ok"]
+    assert report["fixed_horizon"]["diff"] > 0.1
+    assert report["sequential"]["confidence_sequence"][0] > 0
+    assert report["decision"] == "ship treatment"
+    # Units whose 24 h window has not closed are left out.
+    late = analyze(db, "onboarding_v1", now=datetime(2026, 11, 5, tzinfo=UTC))
+    assert late["units"] < report["units"]

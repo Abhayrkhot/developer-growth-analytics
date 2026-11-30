@@ -18,7 +18,8 @@ export function Demo({ id, slug, placement = "inline" }: { id: DemoId; slug: str
       style={{ "--demo-min-height": info.minHeight } as CSSProperties}
     >
       <header>
-        <h3 id={titleId}>{info.title}</h3>
+        {/* Under the article title the card is a section of its own; inside the article it sits under an h2. */}
+        {placement === "header" ? <h2 id={titleId}>{info.title}</h2> : <h3 id={titleId}>{info.title}</h3>}
         <p>{info.blurb}</p>
       </header>
       <div className="demo-body">

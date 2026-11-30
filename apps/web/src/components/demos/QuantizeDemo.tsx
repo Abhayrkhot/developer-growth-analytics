@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { prepareSession } from "@/lib/demoApi";
 
+import { useDemoContext } from "./context";
+
 import { RunStatus } from "./RunStatus";
 import { useCatalog, useDemoRun } from "./useDemo";
 
@@ -59,6 +61,7 @@ function Histogram({ values, range }: { values: number[]; range: [number, number
 export default function QuantizeDemo() {
   const catalog = useCatalog();
   const { state, run, interacted } = useDemoRun<QuantResult>("quantize");
+  const { placement } = useDemoContext();
   const [chosen, setParams] = useState<Params | null>(null);
   const q = catalog?.quantize;
   // Until the reader changes something, show the first example's settings.
@@ -87,6 +90,7 @@ export default function QuantizeDemo() {
   };
 
   const result = state.status === "done" ? state.result.result : null;
+  const runLabel = placement === "header" && !chosen ? "Run this example" : "Quantize";
   if (!q || !params) return <p className="demo-loading">Loading the matrices...</p>;
 
   return (
@@ -135,7 +139,7 @@ export default function QuantizeDemo() {
         </label>
         <div className="demo-actions">
           <button type="button" className="btn btn-primary" disabled={state.status === "running"} onClick={() => void run({ ...params }, kindOf(params))}>
-            Quantize
+            {runLabel}
           </button>
         </div>
       </div>

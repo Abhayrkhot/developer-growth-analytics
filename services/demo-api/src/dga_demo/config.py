@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     embed_threads: int = 2
     search_max_batch: int = 16
     search_max_wait_ms: float = 1.0
+    search_inflight: int = 1
     quantize_threads: int = 1
     cache_entries: int = 2048
 

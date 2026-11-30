@@ -11,6 +11,14 @@ const slugs = fs
   .map((f) => f.slice(0, -4))
   .sort();
 
+// Articles are measured at their prerendered experiment variants: Lighthouse 13 sends a plain
+// mobile Chrome user agent, so at /posts/<slug> the edge proxy would assign it a random arm on
+// every run. Control for every article; treatment (demo above the fold, loading during the page
+// load) for every article that has a demo.
+const demoSlugs = slugs.filter((s) =>
+  /\n\s*demo:\s*"[a-z]+"/.test(fs.readFileSync(path.join(__dirname, "content", "posts", `${s}.mdx`), "utf8")),
+);
+
 const budget = (minScore) => ["error", { minScore, aggregationMethod: "median-run" }];
 
 module.exports = {
@@ -19,7 +27,12 @@ module.exports = {
       // Production build with analytics enabled against a local stub endpoint.
       startServerCommand: `bash scripts/lighthouse-server.sh`,
       startServerReadyPattern: "Ready",
-      url: [`${base}/`, `${base}/about`, ...slugs.map((s) => `${base}/posts/${s}`)],
+      url: [
+        `${base}/`,
+        `${base}/about`,
+        ...slugs.map((s) => `${base}/x/control/posts/${s}`),
+        ...demoSlugs.map((s) => `${base}/x/treatment/posts/${s}`),
+      ],
       numberOfRuns: Number(process.env.LHCI_RUNS || 5),
       settings: {
         chromeFlags: "--headless=new --no-sandbox --disable-dev-shm-usage",

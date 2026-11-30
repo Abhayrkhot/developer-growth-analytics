@@ -27,7 +27,8 @@ const SLO_MS = Number(__ENV.SLO_MS || 300);
 
 const questions = new SharedArray("questions", () => JSON.parse(open(__ENV.QUESTIONS || "./data/questions.json")));
 
-const runLatency = new Trend("run_latency", true);
+const runLatency = new Trend("run_latency", true); // every response, including 503s
+const okLatency = new Trend("ok_latency", true); // successful runs only: what a reader waits for
 const runErrors = new Rate("run_errors");
 const runs = new Counter("runs");
 const shed = new Counter("runs_shed");
@@ -48,12 +49,12 @@ export const options = {
     },
   },
   thresholds: {
-    run_latency: [`p(95)<${SLO_MS}`],
+    ok_latency: [`p(95)<${SLO_MS}`],
     run_errors: ["rate<0.01"],
     // Non-binding: these only make k6 report per-demo latency in the summary.
-    "run_latency{demo:router}": ["max>=0"],
-    "run_latency{demo:retrieval}": ["max>=0"],
-    "run_latency{demo:quantize}": ["max>=0"],
+    "ok_latency{demo:router}": ["max>=0"],
+    "ok_latency{demo:retrieval}": ["max>=0"],
+    "ok_latency{demo:quantize}": ["max>=0"],
   },
   summaryTrendStats: ["avg", "min", "med", "p(90)", "p(95)", "p(99)", "max", "count"],
   discardResponseBodies: false,
@@ -147,7 +148,10 @@ export default function (data) {
     runErrors.add(res.status !== 200, { demo });
     if (res.status === 503) shed.add(1, { demo });
     if (res.status === 429) limited.add(1, { demo });
-    if (res.status === 200) cacheHits.add(res.json("cache_hit") === true, { demo });
+    if (res.status === 200) {
+      okLatency.add(res.timings.duration, { demo });
+      cacheHits.add(res.json("cache_hit") === true, { demo });
+    }
   }
   check(res, { "run ok": (x) => x.status === 200 });
   sleep(THINK_MIN + Math.random() * (THINK_MAX - THINK_MIN));
@@ -172,6 +176,7 @@ export function handleSummary(data) {
       label: __ENV.LABEL || "",
     },
     run_latency_ms: metric(data, "run_latency"),
+    ok_latency_ms: metric(data, "ok_latency"),
     run_errors: metric(data, "run_errors"),
     runs: metric(data, "runs"),
     shed: metric(data, "runs_shed"),
@@ -181,9 +186,9 @@ export function handleSummary(data) {
     per_demo: {},
   };
   for (const demo of ["router", "retrieval", "quantize"]) {
-    out.per_demo[demo] = metric(data, `run_latency{demo:${demo}}`);
+    out.per_demo[demo] = metric(data, `ok_latency{demo:${demo}}`);
   }
-  const files = { stdout: `${JSON.stringify(out.run_latency_ms)}\n` };
+  const files = { stdout: `${JSON.stringify({ ok: out.ok_latency_ms, errors: out.run_errors })}\n` };
   if (__ENV.OUT) files[__ENV.OUT] = JSON.stringify(out, null, 2);
   return files;
 }
