@@ -28,6 +28,8 @@ mkdir -p "$OUT"
 cleanup() { docker rm -f dga-lt-api dga-lt-pg >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
+# Build from the working tree, so the results match the git sha recorded below.
+docker build -q -f services/demo-api/Dockerfile -t dga-demo-api:local . >/dev/null
 docker network inspect $NET >/dev/null 2>&1 || docker network create $NET >/dev/null
 
 # Postgres with the migrations applied: the run log is part of the request path's cost.
