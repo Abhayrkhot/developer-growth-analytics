@@ -64,7 +64,10 @@ def lighthouse() -> str:
             f"{env['throttling_method']} throttling ({t['rttMs']:.0f} ms RTT, "
             f"{t['throughputKbps'] / 1024:.1f} Mbps, {t['cpuSlowdownMultiplier']:g}x CPU "
             f"slowdown), median of {', '.join(str(r) for r in sorted(runs))} runs per page, "
-            f"production build served by `next start` (commit `{data['git_sha']}`). Scores are "
+            f"production build served by `next start` (commit `{data['git_sha']}`), analytics "
+            "enabled against a stub ingestion endpoint. Articles are measured at both experiment "
+            "arms; treatment pages load their demo, catalog included, during the page load. "
+            "Scores are "
             f"medians; LCP, TBT, CLS and JS (transferred script bytes) are from the median run. "
             f"Source: [`results/lighthouse/box-mobile.json`](results/lighthouse/box-mobile.json).",
         ]

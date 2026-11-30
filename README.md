@@ -30,14 +30,17 @@ Lowest median score on any page and category: **100**. Worst page per category: 
 
 | Page | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS | JS |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `/` | 100 | 100 | 100 | 100 | 0.76 s | 30 ms | 0.000 | 143 KB |
-| `/about` | 100 | 100 | 100 | 100 | 0.76 s | 64 ms | 0.000 | 142 KB |
-| `/posts/cuda-kernels-vs-cublas-flashattention` | 100 | 100 | 100 | 100 | 0.91 s | 24 ms | 0.000 | 143 KB |
-| `/posts/hybrid-retrieval-100k-wikipedia` | 100 | 100 | 100 | 100 | 0.91 s | 29 ms | 0.000 | 143 KB |
-| `/posts/learned-llm-router` | 100 | 100 | 100 | 100 | 0.91 s | 57 ms | 0.000 | 143 KB |
-| `/posts/post-training-quantization-from-scratch` | 100 | 100 | 100 | 100 | 0.91 s | 33 ms | 0.000 | 143 KB |
+| `/` | 100 | 100 | 100 | 100 | 0.76 s | 64 ms | 0.000 | 183 KB |
+| `/about` | 100 | 100 | 100 | 100 | 0.76 s | 32 ms | 0.000 | 180 KB |
+| `/x/control/posts/cuda-kernels-vs-cublas-flashattention` | 100 | 100 | 100 | 100 | 0.91 s | 62 ms | 0.000 | 183 KB |
+| `/x/control/posts/hybrid-retrieval-100k-wikipedia` | 100 | 100 | 100 | 100 | 0.91 s | 54 ms | 0.000 | 183 KB |
+| `/x/control/posts/learned-llm-router` | 100 | 100 | 100 | 100 | 0.91 s | 64 ms | 0.000 | 183 KB |
+| `/x/control/posts/post-training-quantization-from-scratch` | 100 | 100 | 100 | 100 | 0.91 s | 51 ms | 0.000 | 183 KB |
+| `/x/treatment/posts/hybrid-retrieval-100k-wikipedia` | 100 | 100 | 100 | 100 | 0.90 s | 53 ms | 0.004 | 187 KB |
+| `/x/treatment/posts/learned-llm-router` | 100 | 100 | 100 | 100 | 0.91 s | 56 ms | 0.015 | 187 KB |
+| `/x/treatment/posts/post-training-quantization-from-scratch` | 100 | 100 | 100 | 100 | 0.91 s | 53 ms | 0.003 | 187 KB |
 
-Lighthouse 13.6.0, mobile preset, simulate throttling (150 ms RTT, 1.6 Mbps, 4x CPU slowdown), median of 5 runs per page, production build served by `next start` (commit `a46976a`). Scores are medians; LCP, TBT, CLS and JS (transferred script bytes) are from the median run. Source: [`results/lighthouse/box-mobile.json`](results/lighthouse/box-mobile.json).
+Lighthouse 13.6.0, mobile preset, simulate throttling (150 ms RTT, 1.6 Mbps, 4x CPU slowdown), median of 5 runs per page, production build served by `next start` (commit `6bfe379`), analytics enabled against a stub ingestion endpoint. Articles are measured at both experiment arms; treatment pages load their demo, catalog included, during the page load. Scores are medians; LCP, TBT, CLS and JS (transferred script bytes) are from the median run. Source: [`results/lighthouse/box-mobile.json`](results/lighthouse/box-mobile.json).
 <!-- END:lighthouse -->
 
 CI enforces the same budget on every push: the build fails if any page's median score in any

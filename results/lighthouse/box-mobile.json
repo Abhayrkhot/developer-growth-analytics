@@ -1,7 +1,7 @@
 {
   "label": "box-mobile",
-  "generated_at": "2026-11-29T04:22:40+00:00",
-  "git_sha": "a46976a",
+  "generated_at": "2026-11-30T17:06:09+00:00",
+  "git_sha": "6bfe379",
   "environment": {
     "lighthouse": "13.6.0",
     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
@@ -15,7 +15,7 @@
       "uploadThroughputKbps": 675,
       "cpuSlowdownMultiplier": 4
     },
-    "benchmark_index": 3546.5
+    "benchmark_index": 3363.5
   },
   "pages": [
     {
@@ -34,18 +34,18 @@
         "seo": 100
       },
       "representative_run": {
-        "fcp_ms": 755.0,
-        "lcp_ms": 755.0,
-        "tbt_ms": 30,
+        "fcp_ms": 756.0,
+        "lcp_ms": 756.0,
+        "tbt_ms": 64,
         "cls": 0,
-        "speed_index_ms": 755.0,
-        "tti_ms": 2147.0
+        "speed_index_ms": 756.0,
+        "tti_ms": 2070.0
       },
       "transfer_bytes": {
-        "total": 196463,
-        "script": 146887,
-        "stylesheet": 2897,
-        "document": 4277
+        "total": 240303,
+        "script": 187811,
+        "stylesheet": 3599,
+        "document": 4593
       }
     },
     {
@@ -64,22 +64,22 @@
         "seo": 100
       },
       "representative_run": {
-        "fcp_ms": 755.0,
-        "lcp_ms": 755.0,
-        "tbt_ms": 64,
+        "fcp_ms": 756.0,
+        "lcp_ms": 756.0,
+        "tbt_ms": 32.0,
         "cls": 0,
-        "speed_index_ms": 755.0,
-        "tti_ms": 2004.0
+        "speed_index_ms": 756.0,
+        "tti_ms": 2152.0
       },
       "transfer_bytes": {
-        "total": 161212,
-        "script": 145178,
-        "stylesheet": 2897,
-        "document": 3987
+        "total": 201766,
+        "script": 184531,
+        "stylesheet": 3599,
+        "document": 4308
       }
     },
     {
-      "path": "/posts/cuda-kernels-vs-cublas-flashattention",
+      "path": "/x/control/posts/cuda-kernels-vs-cublas-flashattention",
       "runs": 5,
       "scores_median": {
         "performance": 100,
@@ -96,20 +96,140 @@
       "representative_run": {
         "fcp_ms": 906.0,
         "lcp_ms": 906.0,
-        "tbt_ms": 24.0,
+        "tbt_ms": 62.0,
         "cls": 0,
         "speed_index_ms": 906.0,
-        "tti_ms": 2288.0
+        "tti_ms": 2218.0
       },
       "transfer_bytes": {
-        "total": 174405,
-        "script": 146887,
-        "stylesheet": 2897,
-        "document": 15471
+        "total": 217446,
+        "script": 187811,
+        "stylesheet": 3599,
+        "document": 16179
       }
     },
     {
-      "path": "/posts/hybrid-retrieval-100k-wikipedia",
+      "path": "/x/control/posts/hybrid-retrieval-100k-wikipedia",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 906.0,
+        "lcp_ms": 906.0,
+        "tbt_ms": 54,
+        "cls": 0,
+        "speed_index_ms": 906.0,
+        "tti_ms": 2210.0
+      },
+      "transfer_bytes": {
+        "total": 219141,
+        "script": 187811,
+        "stylesheet": 3599,
+        "document": 17874
+      }
+    },
+    {
+      "path": "/x/control/posts/learned-llm-router",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 906.0,
+        "lcp_ms": 906.0,
+        "tbt_ms": 64,
+        "cls": 0,
+        "speed_index_ms": 906.0,
+        "tti_ms": 2220.0
+      },
+      "transfer_bytes": {
+        "total": 219341,
+        "script": 187811,
+        "stylesheet": 3599,
+        "document": 18074
+      }
+    },
+    {
+      "path": "/x/control/posts/post-training-quantization-from-scratch",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 907.0,
+        "lcp_ms": 907.0,
+        "tbt_ms": 51,
+        "cls": 0,
+        "speed_index_ms": 907.0,
+        "tti_ms": 2208.0
+      },
+      "transfer_bytes": {
+        "total": 217470,
+        "script": 187811,
+        "stylesheet": 3599,
+        "document": 16203
+      }
+    },
+    {
+      "path": "/x/treatment/posts/hybrid-retrieval-100k-wikipedia",
+      "runs": 5,
+      "scores_median": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "scores_min": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "representative_run": {
+        "fcp_ms": 904.0,
+        "lcp_ms": 904.0,
+        "tbt_ms": 53,
+        "cls": 0.004,
+        "speed_index_ms": 904.0,
+        "tti_ms": 2207.0
+      },
+      "transfer_bytes": {
+        "total": 224843,
+        "script": 191194,
+        "stylesheet": 3599,
+        "document": 18021
+      }
+    },
+    {
+      "path": "/x/treatment/posts/learned-llm-router",
       "runs": 5,
       "scores_median": {
         "performance": 100,
@@ -126,20 +246,20 @@
       "representative_run": {
         "fcp_ms": 905.0,
         "lcp_ms": 905.0,
-        "tbt_ms": 29,
-        "cls": 0,
+        "tbt_ms": 56,
+        "cls": 0.015,
         "speed_index_ms": 905.0,
-        "tti_ms": 2296.0
+        "tti_ms": 2211.0
       },
       "transfer_bytes": {
-        "total": 176395,
-        "script": 146887,
-        "stylesheet": 2897,
-        "document": 17461
+        "total": 225532,
+        "script": 191730,
+        "stylesheet": 3599,
+        "document": 18174
       }
     },
     {
-      "path": "/posts/learned-llm-router",
+      "path": "/x/treatment/posts/post-training-quantization-from-scratch",
       "runs": 5,
       "scores_median": {
         "performance": 100,
@@ -154,48 +274,18 @@
         "seo": 100
       },
       "representative_run": {
-        "fcp_ms": 905.0,
-        "lcp_ms": 905.0,
-        "tbt_ms": 57,
-        "cls": 0,
-        "speed_index_ms": 905.0,
-        "tti_ms": 2253.0
+        "fcp_ms": 906.0,
+        "lcp_ms": 906.0,
+        "tbt_ms": 53,
+        "cls": 0.003,
+        "speed_index_ms": 906.0,
+        "tti_ms": 2209.0
       },
       "transfer_bytes": {
-        "total": 176587,
-        "script": 146887,
-        "stylesheet": 2897,
-        "document": 17653
-      }
-    },
-    {
-      "path": "/posts/post-training-quantization-from-scratch",
-      "runs": 5,
-      "scores_median": {
-        "performance": 100,
-        "accessibility": 100,
-        "best-practices": 100,
-        "seo": 100
-      },
-      "scores_min": {
-        "performance": 100,
-        "accessibility": 100,
-        "best-practices": 100,
-        "seo": 100
-      },
-      "representative_run": {
-        "fcp_ms": 905.0,
-        "lcp_ms": 905.0,
-        "tbt_ms": 33,
-        "cls": 0,
-        "speed_index_ms": 905.0,
-        "tti_ms": 2303.0
-      },
-      "transfer_bytes": {
-        "total": 173863,
-        "script": 146887,
-        "stylesheet": 2897,
-        "document": 14929
+        "total": 223769,
+        "script": 191827,
+        "stylesheet": 3599,
+        "document": 16314
       }
     }
   ],
