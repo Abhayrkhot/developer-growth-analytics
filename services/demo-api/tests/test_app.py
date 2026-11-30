@@ -4,6 +4,7 @@ import hashlib
 import time
 import uuid
 from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -185,17 +186,19 @@ def test_session_creation_is_rate_limited_per_client() -> None:
 
 
 def test_overload_is_shed_with_retry_after() -> None:
-    """With a 1 ms budget, once the batch-time estimate exists every new request is shed."""
+    """A request that would queue behind a batch slower than the budget is shed."""
     app = create_app(
-        settings(budget_ms=1.0, runs_burst=100),
-        load_models=lambda s: fake_models(delay_s=0.01),
+        settings(budget_ms=1.0, runs_burst=100, inference_mode="batched", embed_inflight=1),
+        load_models=lambda s: fake_models(delay_s=0.3),
         warm=False,
     )
-    with TestClient(app) as c:
+    with TestClient(app) as c, ThreadPoolExecutor(1) as pool:
         token = _token(c)
-        first = _run(c, "router", {"prompt": "seed the estimate"}, token)
-        assert first.status_code == 200
+        assert _run(c, "router", {"prompt": "seed the estimate"}, token).status_code == 200
+        busy = pool.submit(_run, c, "router", {"prompt": "occupies the worker"}, token)
+        time.sleep(0.1)
         r = _run(c, "router", {"prompt": "now shed"}, token)
+        assert busy.result().status_code == 200  # a free worker always admits
         assert r.status_code == 503
         assert r.json()["error"] == "overloaded" and "retry-after" in r.headers
         assert 'dga_shed_total{batcher="embed"} 1.0' in c.get("/metrics").text

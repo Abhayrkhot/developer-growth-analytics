@@ -9,6 +9,13 @@ Admission control: before queueing, the batcher estimates when the new request w
 If that exceeds the latency budget, it is rejected immediately with `Overloaded` (the API turns
 this into 503 + Retry-After) instead of joining a queue it cannot clear in time. Requests whose
 deadline passes while queued are dropped before they use any CPU.
+
+A request that would start at once (a worker is free and nothing is queued ahead of it) is
+always admitted, whatever the moving average says. Rejecting it cannot shorten anyone's wait,
+and serving it is the only way the average learns that load has dropped. Without this rule a
+few slow batches can push the average over the budget, after which every request is rejected,
+no batch completes, and the average never comes back down: the load tests found a stage stuck
+like that for the rest of a run.
 """
 
 from __future__ import annotations
@@ -116,19 +123,26 @@ class MicroBatcher[T, R]:
 
     # ------------------------------------------------------------------ admission
 
-    def estimated_wait_ms(self, extra: int = 1) -> float:
-        """Expected time until a request queued now would have its result.
+    def estimated_wait_ms(self) -> float:
+        """Expected time a request submitted now waits before its batch starts.
 
-        Batches ahead of it are spread over `max_inflight` workers, each taking the moving
-        average batch time. Before the first batch completes there is no estimate, so every
-        request is admitted.
+        The request joins the batch at index len(queue) // max_batch. That batch starts at once
+        if a worker is free for it; otherwise it waits for enough batches to complete, which
+        happens `max_inflight` at a time, one moving-average batch time apart, with the running
+        batches half done on average. Before the first batch completes there is no estimate.
         """
         if self._ewma_ms is None:
             return 0.0
-        batches = math.ceil((len(self._queue) + extra) / self.max_batch)
-        busy = 1.0 if self._inflight >= self.max_inflight else 0.0
-        rounds = math.ceil(batches / self.max_inflight) + busy * 0.5
-        return rounds * self._ewma_ms + self.max_wait_s * 1000.0
+        free = self.max_inflight - self._inflight
+        completions = len(self._queue) // self.max_batch + 1 - free
+        if completions <= 0:
+            return 0.0
+        return (math.ceil(completions / self.max_inflight) - 0.5) * self._ewma_ms
+
+    def estimated_latency_ms(self, wait_ms: float | None = None) -> float:
+        """Expected time until a request submitted now has its result."""
+        wait = self.estimated_wait_ms() if wait_ms is None else wait_ms
+        return wait + self.max_wait_s * 1000.0 + (self._ewma_ms or 0.0)
 
     def stats(self) -> BatcherStats:
         return BatcherStats(
@@ -145,9 +159,11 @@ class MicroBatcher[T, R]:
         """
         if self._task is None:
             raise RuntimeError(f"batcher {self.name} is not started")
-        estimate = self.estimated_wait_ms()
+        wait = self.estimated_wait_ms()
+        estimate = self.estimated_latency_ms(wait)
         budget = self.budget_ms if budget_ms is None else budget_ms
-        if len(self._queue) >= self.max_queue or estimate > budget:
+        # Shed only when work is ahead of this request (see the module docstring).
+        if len(self._queue) >= self.max_queue or (wait > 0 and estimate > budget):
             retry = max(0.5, min(5.0, estimate / 1000.0))
             raise Overloaded(self.name, estimate, retry)
         loop = asyncio.get_running_loop()

@@ -65,6 +65,48 @@ async def test_admission_control_sheds_when_budget_would_be_missed() -> None:
     assert sum(calls) == 1 + len(served)  # shed requests used no compute
 
 
+async def test_idle_batcher_admits_after_a_stall() -> None:
+    """A stall that pushes the moving average over the budget must not wedge the batcher."""
+    delays = [0.3]  # the first call stalls, the rest are fast
+
+    def fn(xs: Sequence[int]) -> list[int]:
+        time.sleep(delays.pop() if delays else 0.002)
+        return list(xs)
+
+    b: MicroBatcher[int, int] = MicroBatcher("t", fn, max_batch=1, max_wait_ms=0, budget_ms=100)
+    b.start()
+    await b.submit(0, timeout_s=2)
+    assert (b.stats().ewma_batch_ms or 0) > 100  # every request would look over budget
+    for i in range(1, 21):
+        assert (await b.submit(i, timeout_s=1))[0] == i  # idle, so admitted
+    assert (b.stats().ewma_batch_ms or 0) < 100  # and the average recovered
+    await b.stop()
+
+
+async def test_backlog_is_still_shed_while_the_average_is_high() -> None:
+    gate = threading.Event()
+    calls: list[int] = []
+
+    def fn(xs: Sequence[int]) -> list[int]:
+        calls.append(len(xs))
+        if len(calls) > 1:
+            gate.wait(1)
+        else:
+            time.sleep(0.2)
+        return list(xs)
+
+    b: MicroBatcher[int, int] = MicroBatcher("t", fn, max_batch=1, max_wait_ms=0, budget_ms=100)
+    b.start()
+    await b.submit(0, timeout_s=2)  # average about 200 ms
+    running = asyncio.create_task(b.submit(1, timeout_s=2))  # a free worker: admitted
+    await asyncio.sleep(0.02)
+    with pytest.raises(Overloaded):
+        await b.submit(2, timeout_s=2)  # would queue behind a 200 ms batch
+    gate.set()
+    assert (await running)[0] == 1
+    await b.stop()
+
+
 async def test_expired_requests_are_dropped_before_running() -> None:
     calls: list[int] = []
     gate = threading.Event()
